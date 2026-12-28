@@ -788,7 +788,7 @@
   function renderStockDesk() {
     const sel = document.getElementById("vail-prod");
     const prev = sel.value;
-    sel.innerHTML = allProducts().map((p) => `<option value="${p.id}">${escapeHtml(p.name)} ($${p.priceUsd})</option>`).join("");
+    sel.innerHTML = allProducts().map((p) => `<option value="${p.id}">${escapeHtml(p.name)} ($${Number(p.priceUsd).toLocaleString("en-US")})</option>`).join("");
     if (prev && allProducts().some((p) => p.id === prev)) sel.value = prev;
     updateVailMessagePreview();
 
@@ -810,7 +810,7 @@
         <div class="day-row stock-row">
           <div>
             <strong>${escapeHtml(p.name)}</strong>
-            <div class="day-sub tabular">$${p.priceUsd}</div>
+            <div class="day-sub tabular">$${Number(p.priceUsd).toLocaleString("en-US")}</div>
           </div>
           <div>
             <select class="select" data-stock-status="${p.id}" style="height:32px;font-size:0.8125rem;">
