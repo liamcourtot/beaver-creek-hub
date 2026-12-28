@@ -1,0 +1,19 @@
+{
+  "name": "Beaver Creek Hub · Turnos & KJUS",
+  "short_name": "BC Hub",
+  "description": "Horarios Park Hyatt / KJUS / Blue Moose, alarmas y sistema de mostrador KJUS Beaver Creek.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F6F8",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

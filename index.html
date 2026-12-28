@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Beaver Creek Hub · Turnos &amp; KJUS Desk</title>
+  <meta name="description" content="Organizador de turnos (Park Hyatt, KJUS, Blue Moose), alarmas iPhone y sistema de mostrador y ventas KJUS Beaver Creek." />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BC Hub" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!--
+  THESIS: Un único puesto operativo suizo-alpino para ordenar tres trabajos en Beaver Creek (antes y después del 5 de enero) y vender con seguridad técnica en el piso de KJUS, rechazando dashboards decorativos de tarjetas infladas.
+  OWN-WORLD: Superficie glaciar clara (#F4F6F8 / #FFFFFF), tinta pizarra profunda (#0F172A), filetes estructurales de 1px (#DCE2E9), bermellón alpino (#C9331A) para acciones primarias y codificación semántica sobria por trabajo.
+  STORY: Liam ve al instante su próximo turno en hora de Colorado, cuánto factura su semana/quincena dejando Blue Moose el 5/1, baja sus alarmas al iPhone, y en KJUS compara camperas, consulta talles con Vail y usa guiones reales en inglés.
+  FIRST VIEWPORT: Barra superior fija con reloj Mountain Time y cuenta regresiva al próximo turno, selector de Fase (Hasta 5 Ene vs Desde 6 Ene), tira contable tabular de horas/paycheck y matriz semanal editable con botón directo de alarmas .ics.
+  FORM: Puesto de mando tabular Operate con barra lateral en escritorio y navegación inferior de 4 pestañas en iPhone (form #1 · direct specification).
+  FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+  -->
+  <div class="app-shell">
+    <!-- Barra lateral escritorio -->
+    <aside class="side-rail" aria-label="Navegación principal">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">Beaver Creek Hub</p>
+          <p class="brand-sub">Turnos &amp; KJUS Counter</p>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-btn" data-nav="schedule" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span>Turnos &amp; Paycheck</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="catalog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+          <span>Catálogo KJUS</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="stock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+          <span>BC &harr; Vail Stock</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="sales">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Sales Coach (EN)</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" class="btn btn-sm" id="btn-export-json">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Guardar respaldo</span>
+        </button>
+        <label class="btn btn-sm" style="cursor:pointer;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span>Cargar respaldo</span>
+          <input type="file" id="input-import-json" accept="application/json" class="hidden" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <main class="workspace">
+      <!-- Barra fija superior con hora de Beaver Creek y próximo turno -->
+      <header class="top-bar">
+        <div class="clock-cluster">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="clock-time tabular" id="mt-clock">CO --:--</span>
+          <span class="next-shift-pill tabular" id="next-shift-banner">Calculando próximo turno...</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn btn-sm" id="btn-quick-share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>
+            <span>Resumen</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-download-ics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span>Alarmas iPhone (.ics)</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <!-- ==================== TAB 1: SCHEDULE ==================== -->
+        <section id="view-schedule" aria-labelledby="title-schedule">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-schedule">Semana y Paycheck · Beaver Creek</h1>
+              <p class="page-desc">Tocá cualquier turno para ajustar horario, cambiar entre Park Hyatt, KJUS, Blue Moose o tiempo con Julia, y descargá las alarmas directo al Calendario del iPhone.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Fase de horarios">
+              <button type="button" class="seg-btn" data-phase="phase1" aria-pressed="true">Hasta 5 Ene (con Blue Moose)</button>
+              <button type="button" class="seg-btn" data-phase="phase2" aria-pressed="false">Desde 6 Ene (Hyatt + KJUS)</button>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <!-- Tira contable tabular -->
+            <div class="ledger-bar tabular" id="schedule-ledger"></div>
+
+            <!-- Barra de plantillas rápidas -->
+            <div class="schedule-toolbar">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;" id="preset-buttons"></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;color:var(--ink-secondary);cursor:pointer;">
+                  <input type="checkbox" id="chk-hyatt-break" />
+                  <span>Descontar 30m break Hyatt</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Matriz semanal -->
+            <div class="week-list" id="week-matrix"></div>
+
+            <!-- Editor inline del turno seleccionado -->
+            <div class="inline-editor hidden" id="shift-editor"></div>
+          </div>
+
+          <!-- Ajustes de paga + Alarmas / Telegram / Atajo iPhone -->
+          <div class="split-grid">
+            <div class="sheet sheet-pad">
+              <h2 class="section-title" style="margin-top:0;">Tarifas por hora y propinas estimadas</h2>
+              <div class="form-grid tabular" id="rates-form">
+                <div>
+                  <label class="field-label" for="rate-hyatt">Park Hyatt ($/h)</label>
+                  <input class="input tabular" id="rate-hyatt" type="number" step="0.5" min="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="tips-hyatt">Tips Hyatt ($/turno)</label>
+                  <input class="input tabular" id="tips-hyatt" type="number" step="5" min="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="rate-kjus">KJUS ($/h)</label>
+                  <input class="input tabular" id="rate-kjus" type="number" step="0.5" min="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="rate-moose">Blue Moose ($/h)</label>
+                  <input class="input tabular" id="rate-moose" type="number" step="0.5" min="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="tips-moose">Tips Moose ($/turno)</label>
+                  <input class="input tabular" id="tips-moose" type="number" step="5" min="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="alarm-lead">Alarma previa (min)</label>
+                  <select class="select tabular" id="alarm-lead">
+                    <option value="60">60 min antes</option>
+                    <option value="45">45 min antes</option>
+                    <option value="30">30 min antes</option>
+                    <option value="20">20 min antes</option>
+                  </select>
+                </div>
+              </div>
+              <p style="margin:12px 0 0;font-size:0.8125rem;color:var(--ink-muted);" id="phase-insight-note"></p>
+            </div>
+
+            <div class="sheet sheet-pad">
+              <h2 class="section-title" style="margin-top:0;">Atajo en iPhone, Alarmas y Telegram</h2>
+              <p style="margin:0 0 10px;font-size:0.8125rem;color:var(--ink-secondary);">
+                <strong>1. Ícono en pantalla de inicio:</strong> abrí este link en Safari del iPhone &rarr; tocá <strong>Compartir</strong> &rarr; <strong>Agregar a inicio</strong>.<br/>
+                <strong>2. Alarmas nativas:</strong> el botón <strong>Alarmas iPhone (.ics)</strong> carga todos los turnos de la fase activa en Apple Calendar con alerta sonora automática.
+              </p>
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="tg-token">Telegram Bot Token (opcional, solo local)</label>
+                  <input class="input" id="tg-token" type="password" placeholder="123456:ABC-DEF..." autocomplete="off" />
+                </div>
+                <div>
+                  <label class="field-label" for="tg-chat">Telegram Chat ID</label>
+                  <input class="input tabular" id="tg-chat" type="text" placeholder="Ej: 987654321" />
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                <button type="button" class="btn btn-sm" id="btn-send-telegram">Mandar mi agenda de hoy a Telegram</button>
+                <button type="button" class="btn btn-sm" id="btn-browser-notif">Activar avisos del navegador</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: KJUS CATALOG ==================== -->
+        <section id="view-catalog" class="hidden" aria-labelledby="title-catalog">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-catalog">Base de Prendas KJUS &amp; Comparador</h1>
+              <p class="page-desc">Diferencias técnicas verificadas (Formula, HexAir Edge, Capture, Frozen Smoke, Verbier «Bear Bear», Mujer y Golf) con el pitch exacto en inglés para leer o decir en mostrador.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-compare-top5">Comparar las 5 Clave</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-new-prod">+ Agregar prenda</button>
+            </div>
+          </div>
+
+          <!-- Formulario inline para agregar prenda personalizada -->
+          <div class="sheet sheet-pad hidden" id="new-prod-drawer" style="margin-bottom:16px;">
+            <h2 class="section-title" style="margin-top:0;">Agregar prenda al catálogo local</h2>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="np-name">Nombre del modelo</label>
+                <input class="input" id="np-name" type="text" placeholder="Ej: Men's Freelite Jacket" />
+              </div>
+              <div>
+                <label class="field-label" for="np-cat">Categoría</label>
+                <select class="select" id="np-cat">
+                  <option value="men-ski">Hombre Ski</option>
+                  <option value="women-ski">Mujer Ski</option>
+                  <option value="midlayers-pants">Pantalones &amp; Midlayers</option>
+                  <option value="golf">Golf</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="np-price">Precio USD</label>
+                <input class="input tabular" id="np-price" type="number" placeholder="1299" />
+              </div>
+              <div>
+                <label class="field-label" for="np-warmth">Abrigo (1 a 5)</label>
+                <select class="select tabular" id="np-warmth">
+                  <option value="1">1 · Shell sin relleno</option>
+                  <option value="2">2 · Liviano / Activo</option>
+                  <option value="3" selected>3 · Medio versátil</option>
+                  <option value="4">4 · Alto (Frío intenso)</option>
+                  <option value="5">5 · Máximo (Pluma / Aerogel)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="np-ins">Aislamiento / Membrana</label>
+                <input class="input" id="np-ins" type="text" placeholder="Dermizax EV + Graphene..." />
+              </div>
+            </div>
+            <div class="form-grid" style="margin-top:10px;">
+              <div>
+                <label class="field-label" for="np-diff">Diferencia clave (en español para vos)</label>
+                <input class="input" id="np-diff" type="text" placeholder="Qué la distingue de la Formula..." />
+              </div>
+              <div>
+                <label class="field-label" for="np-pitch">Pitch corto para el guest (en inglés)</label>
+                <input class="input" id="np-pitch" type="text" placeholder="This piece gives you full 4-way stretch..." />
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-save-new-prod">Guardar prenda</button>
+              <button type="button" class="btn btn-sm" id="btn-cancel-new-prod">Cancelar</button>
+            </div>
+          </div>
+
+          <!-- Comparador lado a lado -->
+          <div class="sheet compare-drawer hidden" id="compare-container"></div>
+
+          <!-- Buscador y filtros -->
+          <div class="filter-bar">
+            <input class="input" id="catalog-search" type="search" placeholder="Buscar modelo, Aerogel, Loro Piana, pluma, golf..." style="max-width:300px;" />
+            <button type="button" class="chip" data-cat="spotlight5" aria-pressed="true">Las 5 Clave Hombre</button>
+            <button type="button" class="chip" data-cat="all" aria-pressed="false">Todas</button>
+            <button type="button" class="chip" data-cat="men-ski" aria-pressed="false">Hombre Ski</button>
+            <button type="button" class="chip" data-cat="women-ski" aria-pressed="false">Mujer Ski</button>
+            <button type="button" class="chip" data-cat="midlayers-pants" aria-pressed="false">Pantalones &amp; Capas</button>
+            <button type="button" class="chip" data-cat="golf" aria-pressed="false">Golf</button>
+          </div>
+
+          <div class="sheet catalog-list" id="catalog-list"></div>
+
+          <h2 class="section-title">Cómo explicar cada tecnología KJUS en 15 segundos (EN / ES)</h2>
+          <div class="sheet catalog-list" id="tech-list"></div>
+        </section>
+
+        <!-- ==================== TAB 3: BC <-> VAIL STOCK ==================== -->
+        <section id="view-stock" class="hidden" aria-labelledby="title-stock">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-stock">Mostrador Beaver Creek &harr; Vail Lionshead</h1>
+              <p class="page-desc">Contacto rápido entre tiendas, generador de mensaje en inglés para pedir o reservar un talle en Vail mientras atendés, tus notas de piso y tabla de talles EU &harr; US.</p>
+            </div>
+          </div>
+
+          <!-- Contacto directo tiendas + Generador de consulta a Vail -->
+          <div class="split-grid" style="margin-top:0;margin-bottom:18px;">
+            <div class="sheet sheet-pad">
+              <h2 class="section-title" style="margin-top:0;">Pedir talle o hold a KJUS Vail en 1 clic</h2>
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="vail-prod">Prenda</label>
+                  <select class="select" id="vail-prod"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="vail-size">Talle (EU / US)</label>
+                  <select class="select tabular" id="vail-size">
+                    <option value="48 (US S)">48 (US S)</option>
+                    <option value="50 (US M)">50 (US M)</option>
+                    <option value="52 (US L)" selected>52 (US L)</option>
+                    <option value="54 (US XL)">54 (US XL)</option>
+                    <option value="56 (US XXL)">56 (US XXL)</option>
+                    <option value="36 (Women S)">36 (Women S)</option>
+                    <option value="38 (Women M)">38 (Women M)</option>
+                    <option value="40 (Women L)">40 (Women L)</option>
+                    <option value="42 (Women XL)">42 (Women XL)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="vail-color">Color / Detalle</label>
+                  <input class="input" id="vail-color" type="text" placeholder="Ej: Black / Navy / White" value="Navy / Black" />
+                </div>
+                <div>
+                  <label class="field-label" for="vail-action">Qué necesitás</label>
+                  <select class="select" id="vail-action">
+                    <option value="hold">Reservar a nombre del guest (va a Vail)</option>
+                    <option value="transfer">Transferir a Beaver Creek</option>
+                    <option value="check">Solo confirmar stock en piso/backstock</option>
+                  </select>
+                </div>
+              </div>
+              <label class="field-label" for="vail-msg-preview" style="margin-top:10px;">Mensaje listo en inglés (SMS / WhatsApp / Teléfono)</label>
+              <textarea class="textarea" id="vail-msg-preview" readonly></textarea>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-copy-vail-msg">Copiar mensaje</button>
+                <a class="btn btn-sm" id="link-sms-vail" href="sms:+19704767633">Abrir SMS a Vail</a>
+                <a class="btn btn-sm" href="tel:+19704767633">Llamar KJUS Vail · (970) 476-7633</a>
+                <a class="btn btn-sm" href="tel:+19709493378">KJUS Beaver Creek · (970) 949-3378</a>
+              </div>
+              <p style="margin:8px 0 0;font-size:0.75rem;color:var(--ink-muted);">
+                BC: 46 Avondale Ln #115, Beaver Creek · Vail: 610 W Lionshead Cir, Suite B, Vail.
+              </p>
+            </div>
+
+            <div class="sheet sheet-pad">
+              <h2 class="section-title" style="margin-top:0;">Conversor rápido de talles KJUS (EU &harr; US)</h2>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <p style="margin:0 0 6px;font-weight:700;font-size:0.8125rem;">Hombre (Men's)</p>
+                  <table class="size-table tabular" id="table-sizes-men"></table>
+                </div>
+                <div>
+                  <p style="margin:0 0 6px;font-weight:700;font-size:0.8125rem;">Mujer (Women's)</p>
+                  <table class="size-table tabular" id="table-sizes-women"></table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="section-title">Mis apuntes rápidos de piso (Beaver Creek vs Vail)</h2>
+          <div class="sheet catalog-list" id="stock-notes-list"></div>
+        </section>
+
+        <!-- ==================== TAB 4: SALES COACH EN ==================== -->
+        <section id="view-sales" class="hidden" aria-labelledby="title-sales">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-sales">Playbook de Ventas en Inglés · Luxury Retail</h1>
+              <p class="page-desc">Frases naturales en inglés americano para recibir guests en Beaver Creek, generar conexión genuina (clima, ski, golf), hacer que se prueben la campera y cerrar ventas grandes.</p>
+            </div>
+          </div>
+
+          <!-- Recomendador interactivo en vivo -->
+          <div class="sheet sheet-pad" style="margin-bottom:18px;">
+            <h2 class="section-title" style="margin-top:0;">Asistente rápido en mostrador: ¿Quién tenés enfrente?</h2>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="gm-gender">Para quién busca</label>
+                <select class="select" id="gm-gender">
+                  <option value="men">Hombre (Men's)</option>
+                  <option value="women">Mujer (Women's)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="gm-climate">De dónde viene / Frío</label>
+                <select class="select" id="gm-climate">
+                  <option value="cold-sensitive">Lugar cálido (FL/TX/MX) o sufre frío en silla</option>
+                  <option value="runs-hot">Transpira esquiando / esquía muy activo</option>
+                  <option value="balanced">Equilibrado / quiere versatilidad total</option>
+                  <option value="vip-luxury">Busca lo más exclusivo sin mirar precio</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="gm-golf">¿Juega al Golf en su ciudad?</label>
+                <select class="select" id="gm-golf">
+                  <option value="yes">Sí / Probable (sumar Golf cross-sell)</option>
+                  <option value="no">Solo Ski + Pantalón/Midlayer</option>
+                </select>
+              </div>
+            </div>
+            <div class="pitch-box" id="gm-recommendation" style="margin-top:12px;"></div>
+          </div>
+
+          <!-- Filtros por momento de la venta -->
+          <div class="filter-bar">
+            <input class="input" id="sales-search" type="search" placeholder="Buscar situación (ej: price, browsing, golf, Vail)..." style="max-width:280px;" />
+            <button type="button" class="chip" data-stage="all" aria-pressed="true">Todos los pasos</button>
+            <button type="button" class="chip" data-stage="openers" aria-pressed="false">1. Saludo (0–15s)</button>
+            <button type="button" class="chip" data-stage="connection" aria-pressed="false">2. Conectar</button>
+            <button type="button" class="chip" data-stage="pivot" aria-pressed="false">3. Probarse</button>
+            <button type="button" class="chip" data-stage="value" aria-pressed="false">4. Diferencias</button>
+            <button type="button" class="chip" data-stage="upsell" aria-pressed="false">5. Upsell &amp; Golf</button>
+            <button type="button" class="chip" data-stage="objections" aria-pressed="false">6. Objeciones &amp; Vail</button>
+          </div>
+
+          <div class="sheet" id="sales-scripts-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Navegación inferior para iPhone -->
+    <nav class="bottom-nav" aria-label="Navegación móvil">
+      <button type="button" class="bottom-tab" data-nav="schedule" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        <span>Turnos</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="catalog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+        <span>KJUS DB</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="stock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+        <span>BC &harr; Vail</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="sales">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Sales EN</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data-kjus.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
