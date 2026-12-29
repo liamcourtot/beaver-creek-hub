@@ -1,5 +1,44 @@
-// Base verificada KJUS (24 prendas con foto oficial + SKUs) + Guía de Talles (36 Regular, etc.) + Simulador Sales Coach EN
+// Base verificada KJUS (24 prendas con foto oficial + SKUs) + Comparador Multi-Categoría + 18 Servicios VIP Mundiales + 22 Desafíos Sales Coach EN
 window.BC_HUB_DATA = {
+  comparePresets: [
+    {
+      id: "jackets-top5",
+      label: "5 Camperas Clave Hombre",
+      desc: "Formula vs HexAir Edge vs Capture vs Frozen Smoke vs Verbier",
+      ids: ["m-formula", "m-hexair-edge", "m-capture", "m-frozen-smoke", "m-verbier-luxe"]
+    },
+    {
+      id: "pants-bibs",
+      label: "Pantalones & Bib",
+      desc: "Formula Pant vs Formula Tech Pant vs HexAir Bib vs Mujer Formula Pant",
+      ids: ["m-formula-pant", "m-formula-tech-pant", "m-hexair-bib", "w-formula-pant"]
+    },
+    {
+      id: "midlayers",
+      label: "Midlayers / Capas Medias",
+      desc: "Charge Midlayer vs Canyon Midlayer vs Women's Neila",
+      ids: ["m-charge-midlayer", "m-canyon-midlayer", "w-neila-midlayer"]
+    },
+    {
+      id: "women-jackets",
+      label: "Camperas Mujer",
+      desc: "Women's Formula vs Arabella vs Capture Down vs Cashmere Tech",
+      ids: ["w-formula", "w-arabella", "w-capture", "w-cashmere-tech"]
+    },
+    {
+      id: "golf-kit",
+      label: "Golf (Lluvia, Chaleco & Polo)",
+      desc: "Pro 3L 3.0 vs Dexter II 2.5L vs Golf Vest vs Savin Polo",
+      ids: ["g-pro-3l", "g-dexter-25l", "g-retention-vest", "g-savin-polo"]
+    },
+    {
+      id: "shells-vs-insulated",
+      label: "Shells Freeride vs Aisladas",
+      desc: "Lucas FRX 3L Shell vs FRX Blackcomb vs HexAir Edge vs Lasse Airflow",
+      ids: ["m-lucas-frx", "m-frx-blackcomb", "m-hexair-edge", "m-lasse-airflow"]
+    }
+  ],
+
   stores: {
     beaverCreek: {
       id: "bc",
@@ -895,6 +934,448 @@ window.BC_HUB_DATA = {
           feedbackEs: "Ofensivo en retail de lujo; nunca subestimes la billetera de un huésped de Beaver Creek."
         }
       ]
+    },
+    {
+      id: "pr-13",
+      category: "hospitality",
+      topic: "Servicio de Agua & Altitud (8,100 ft)",
+      guestEn: "(A guest walks in slightly winded after climbing the village steps in ski boots, rubbing their hands together.)",
+      contextEs: "Beaver Creek está a 2,470 m (8,100 ft): el aire seco deshidrata muchísimo. Ofrecer agua rompe toda barrera de venta.",
+      options: [
+        {
+          en: "Are you looking for pants or a jacket today?",
+          correct: false,
+          feedbackEs: "Ir directo al producto cuando todavía está recuperando el aire se siente frío y transaccional."
+        },
+        {
+          en: "Welcome in—take a breath and warm up! Let me grab you a cold water—still or sparkling? That altitude climb in ski boots is no joke, and I can set your helmet behind the counter while you relax.",
+          correct: true,
+          feedbackEs: "Hospitalidad estilo St. Moritz / Courchevel: agua + guardar casco libera sus manos, activa reciprocidad y hace que se quede 15 minutos cómodo."
+        },
+        {
+          en: "Careful not to bump the racks with your ski helmet.",
+          correct: false,
+          feedbackEs: "Hacé lo opuesto: ofrecé guardarle el casco amablemente detrás del mostrador."
+        }
+      ]
+    },
+    {
+      id: "pr-14",
+      category: "hospitality",
+      topic: "Atender al Acompañante (Spouse / Pareja esperando)",
+      guestEn: "(The husband is excited trying on two jackets, while his wife stands near the door checking her watch with shopping bags in hand.)",
+      contextEs: "Si el acompañante está incómodo o aburrido, corta la venta en 2 minutos («Come on honey, let's go»).",
+      options: [
+        {
+          en: "(Ignore her completely and talk only to the husband paying.)",
+          correct: false,
+          feedbackEs: "Error clásico: el acompañante incómodo frena el 50% de las ventas grandes."
+        },
+        {
+          en: "Let me take those shopping bags behind the counter for you so you don't have to hold them—have a seat right here and can I grab you a water while he tries the 52 on? Which color do you like better on him?",
+          correct: true,
+          feedbackEs: "Jugada maestra de boutique europea: le sacás peso de encima, le ofrecés asiento/agua y la convertís en tu aliada pidiéndole opinión."
+        },
+        {
+          en: "Tell your wife this won't take long.",
+          correct: false,
+          feedbackEs: "Genera tensión innecesaria entre ellos."
+        }
+      ]
+    },
+    {
+      id: "pr-15",
+      category: "sizing-tech",
+      topic: "Comparar Pantalones: Formula Pant vs HexAir Bib",
+      guestEn: "I'm torn between the standard Formula Pant and this HexAir Bib—when does the bib actually make sense?",
+      contextEs: "Quiere saber si vale la pena pasar del pantalón clásico ($599) al jardinero/bib técnico ($799).",
+      options: [
+        {
+          en: "Bibs are just a fashion look for younger snowboarders.",
+          correct: false,
+          feedbackEs: "Falso: en polvo profundo de Colorado un bib técnico cambia la experiencia por completo."
+        },
+        {
+          en: "If you ski mostly groomed runs and love a clean tailored waist, the Formula Pant ($599) is unbeatable. If you ski powder trees, bowls, or hate cold snow sneaking in at your lower back, the HexAir Bib ($799) seals your core without waist pressure and breathes way better hiking.",
+          correct: true,
+          feedbackEs: "Comparación clara por uso real: pista elegante (Formula Pant) vs nieve honda/bowls sin presión en cintura (HexAir Bib)."
+        },
+        {
+          en: "Buy the expensive one, it has more fabric.",
+          correct: false,
+          feedbackEs: "Cero criterio técnico."
+        }
+      ]
+    },
+    {
+      id: "pr-16",
+      category: "sizing-tech",
+      topic: "Por qué el Midlayer importa (Algodón vs Técnico)",
+      guestEn: "I'm buying the $1,599 Capture jacket—I can just wear my heavy cotton sweatshirt underneath tomorrow, right?",
+      contextEs: "Si usa algodón abajo, va a transpirar, enfriarse y culpar a la campera nueva.",
+      options: [
+        {
+          en: "Yep, wear whatever hoodie you want!",
+          correct: false,
+          feedbackEs: "Perdés un upsell de $249 y arruinás el rendimiento de la membrana transpirable."
+        },
+        {
+          en: "Actually, cotton acts like a sponge—it traps sweat against your skin and blocks the jacket's Graphene membrane from breathing. Slip on this Charge Midlayer ($249) underneath for ten seconds: it stretches right with the jacket and pulls moisture out immediately.",
+          correct: true,
+          feedbackEs: "Lo educás como asesor técnico real, cuidás su experiencia en la montaña y sumás $249 al ticket con total lógica."
+        },
+        {
+          en: "No, cotton will void the warranty of the jacket.",
+          correct: false,
+          feedbackEs: "Nunca inventes cosas falsas; explicá la física real de la humedad."
+        }
+      ]
+    },
+    {
+      id: "pr-17",
+      category: "closing-vip",
+      topic: "Servicio Bag-Hold en el Village (Se van a almorzar)",
+      guestEn: "We want both jackets, honestly, we're just heading straight to lunch at Chophouse and don't want to haul huge garment bags.",
+      contextEs: "Fricción logística típica en Beaver Creek Village.",
+      options: [
+        {
+          en: "Come back after lunch then and hopefully they're still here.",
+          correct: false,
+          feedbackEs: "Después del vino en el almuerzo la mitad de la gente vuelve directo al hotel y perdiste $3,000."
+        },
+        {
+          en: "Easy fix—we can ring them up right now, pack them cleanly with your name in back, and hold your bags safe here while you enjoy lunch hands-free—or coordinate pickup before you head up to your hotel.",
+          correct: true,
+          feedbackEs: "Servicio concierge de resort: eliminás la molestia de cargar bolsas y cerrás la venta en firme antes de que salgan."
+        },
+        {
+          en: "The bags aren't that heavy, you'll be fine carrying them.",
+          correct: false,
+          feedbackEs: "Poco empático para una compra de lujo."
+        }
+      ]
+    },
+    {
+      id: "pr-18",
+      category: "closing-vip",
+      topic: "Salir esquiando con la prenda puesta (Wear-It-Out Service)",
+      guestEn: "Man, my current jacket is freezing me today—I kind of wish I could just wear this new one right back out to the lift.",
+      contextEs: "Oportunidad de servicio «white-glove» inmediato.",
+      options: [
+        {
+          en: "Sure, pay here and rip the tags off outside.",
+          correct: false,
+          feedbackEs: "Descuidado; si tira de la etiqueta puede dañar un hilo o olvidarse etiquetas internas."
+        },
+        {
+          en: "Let's do it right now! Once we ring it up, I'll clip every hangtag cleanly for you, show you the tethered goggle wipe and Graphene phone pocket, and fold your old jacket neatly into our garment bag to hold here until 5 PM so you go straight to the chairlift.",
+          correct: true,
+          feedbackEs: "Experiencia inolvidable: sale a la nieve feliz y encima vuelve a la tarde a buscar su campera vieja."
+        },
+        {
+          en: "We don't recommend wearing new clothes before washing them.",
+          correct: false,
+          feedbackEs: "Sin sentido para camperas técnicas DWR listas para nieve."
+        }
+      ]
+    },
+    {
+      id: "pr-19",
+      category: "sizing-tech",
+      topic: "Clienta VIP Mujer: Cashmere Tech ($2,999) vs Capture ($1,499)",
+      guestEn: "That cashmere ski jacket is stunning, truly—can you actually ski in cashmere, or is it just for walking to dinner?",
+      contextEs: "Huésped del Park Hyatt o Ritz-Carlton mirando la Women's Cashmere Tech.",
+      options: [
+        {
+          en: "It's mostly an après-ski fashion coat, don't wear it if it snows.",
+          correct: false,
+          feedbackEs: "Subestimás la ingeniería suiza de KJUS."
+        },
+        {
+          en: "You can genuinely ski the whole mountain in it—KJUS laminates real Italian cashmere directly to a waterproof breathable membrane over premium goose down, with a detachable snow gaiter inside. It feels like couture at lunch and performs like technical ski gear on the run.",
+          correct: true,
+          feedbackEs: "Justificás cada dólar de los $2,999 uniendo alta costura italiana con ingeniería de montaña."
+        },
+        {
+          en: "It's synthetic fabric made to look like cashmere.",
+          correct: false,
+          feedbackEs: "Dato erróneo que destruye una venta tope de gama."
+        }
+      ]
+    },
+    {
+      id: "pr-20",
+      category: "closing-vip",
+      topic: "Valija llena al volver en avión (Ship-to-Home)",
+      guestEn: "We'd love to get the full jacket-and-pant kit, we just flew in with carry-ons only and have zero room in our luggage.",
+      contextEs: "Objeción muy común en vuelos a Eagle (EGE) o Denver (DEN).",
+      options: [
+        {
+          en: "You can buy an extra suitcase at the airport.",
+          correct: false,
+          feedbackEs: "Le pasás un problema en vez de una solución de boutique."
+        },
+        {
+          en: "We hear that all the time with Eagle flights—let me check our ship-to-home option for you right at the register! You can ski in the new kit all week and we can help ship either the new gear or your bulky items straight to your doorstep.",
+          correct: true,
+          feedbackEs: "Servicio estándar en boutiques de lujo de Aspen/Vail/BC que destraba compras de conjuntos enteros."
+        },
+        {
+          en: "Just buy a golf polo instead then.",
+          correct: false,
+          feedbackEs: "Bajaste un ticket de $2,200 a $109 sin intentar resolverle el envío."
+        }
+      ]
+    },
+    {
+      id: "pr-21",
+      category: "hospitality",
+      topic: "Rescate Técnico: iPhone apagado por el frío / Antiparras",
+      guestEn: "Ugh, my phone battery dropped from 50% to dead on the lift and my goggles keep fogging up.",
+      contextEs: "Momento ideal para ayudar primero como persona y conectar con tecnología KJUS después.",
+      options: [
+        {
+          en: "Plug your phone right behind our counter for ten minutes while you warm up, and grab some water! Fun detail while it charges—look inside this KJUS chest pocket: we line it with heat-conducting Graphene specifically so cold chairlifts don't kill iPhone batteries, plus there's a built-in microfiber goggle wipe tethered right here.",
+          correct: true,
+          feedbackEs: "Primero ayudás genuinamente (enchufe + agua) y después mostrás una solución real que lo deja maravillado."
+        },
+        {
+          en: "We don't sell phone chargers or goggles here.",
+          correct: false,
+          feedbackEs: "Respuesta seca que cierra toda conversación."
+        },
+        {
+          en: "You need to buy a new iPhone.",
+          correct: false,
+          feedbackEs: "Cero hospitalidad."
+        }
+      ]
+    },
+    {
+      id: "pr-22",
+      category: "closing-vip",
+      topic: "Cierre Omotenashi + Tarjeta Personal de Talles (Clienteling)",
+      guestEn: "Thanks so much Liam, you made this super easy!",
+      contextEs: "Últimos 20 segundos tras pagar: cómo lograr que te recuerde, vuelva con amigos o compre el próximo invierno.",
+      options: [
+        {
+          en: "No problem, receipt is in the bag. Next!",
+          correct: false,
+          feedbackEs: "Final de supermercado después de una compra de lujo."
+        },
+        {
+          en: "(Step around the counter to hand the bag with both hands and open the door:) My pleasure! I jotted your exact Swiss sizes—Jacket EU 52, Pant 52 Regular—right on the back of card in the bag so you or your family never have to guess next time. Enjoy the fresh corduroy tomorrow and don't miss the warm 3 PM cookies down by the base!",
+          correct: true,
+          feedbackEs: "Cierre japonés/suizo perfecto: salís del mostrador, tarjeta con su talle exacto («Swiss Fit Passport») y un tip local de Beaver Creek."
+        },
+        {
+          en: "Please leave a review online if you remember.",
+          correct: false,
+          feedbackEs: "Mucho menos memorable que acompañarlo a la puerta con su tarjeta de talles personalizada."
+        }
+      ]
+    }
+  ],
+
+  // 18 Servicios VIP de Hospitalidad & Clienteling usados en las mejores boutiques del mundo (St. Moritz, Ginza, Courchevel, Aspen, Savile Row)
+  luxuryServices: [
+    {
+      id: "srv-1",
+      moment: "hospitality",
+      momentLabel: "1. Al Entrar · Hospitalidad",
+      titleEs: "Ritual de Agua (Natural o con Gas) por Altitud 8,100 ft",
+      origin: "St. Moritz · Courchevel · Aspen",
+      checkWithManager: false,
+      howToEs: "Beaver Creek está a 2,470 m de altura y el aire calefaccionado seca la garganta en minutos. Apenas veas un cliente que entra de caminar con botas o frío, no le preguntes qué busca: recibilo con una sonrisa y ofrecele agua (si el local tiene botellitas/vasos, tenelos listos; si no, sugerile al manager tener un pack de San Pellegrino / agua mineral detrás del mostrador: cuesta centavos y sube las ventas muchísimo).",
+      whyWorksEs: "Activa la ley psicológica de reciprocidad, les ocupa una mano con un vaso para que bajen la velocidad y elimina el reflejo «just looking».",
+      phraseEn: "Welcome in—come warm up! Can I grab you a cold water—still or sparkling? Walking the village at 8,100 feet dries you right out."
+    },
+    {
+      id: "srv-2",
+      moment: "hospitality",
+      momentLabel: "1. Al Entrar · Hospitalidad",
+      titleEs: "Valet de Abrigo, Casco, Guantes y Bolsas",
+      origin: "Courchevel 1850 · Ginza Tokio",
+      checkWithManager: false,
+      howToEs: "Nadie toca ni se prueba una campera de $1,600 si tiene las dos manos ocupadas con casco, guantes húmedos, bastones o bolsas de otras tiendas. Ofreceles apoyar todo prolijo detrás del mostrador apenas empiezan a mirar.",
+      whyWorksEs: "Manos libres = tocan las telas 4-way stretch 3 veces más = entran al probador sin fiaca.",
+      phraseEn: "Let me set your helmet, gloves, and shopping bags right behind the counter for you so your hands are completely free while you browse."
+    },
+    {
+      id: "srv-3",
+      moment: "hospitality",
+      momentLabel: "1. Al Entrar · Hospitalidad",
+      titleEs: "Atención Prioritaria al Acompañante («Spouse / Family Care»)",
+      origin: "Milán (Via Montenapoleone) · Beverly Hills",
+      checkWithManager: false,
+      howToEs: "Cuando entra una pareja o familia y solo uno se prueba ropa, atendé primero al que espera: ofrecele asiento, agua y pedile su opinión sobre el color cuando salga del probador.",
+      whyWorksEs: "El acompañante cómodo nunca apura la compra, valida el gasto y muchas veces termina probándose algo también.",
+      phraseEn: "Have a seat right here and make yourself comfortable—can I bring you a water while he tries that on? Tell us honestly which color looks sharper on him!"
+    },
+    {
+      id: "srv-4",
+      moment: "fitting",
+      momentLabel: "2. Probador White-Glove",
+      titleEs: "Preparar el Probador en Trío («The Swiss Trio»)",
+      origin: "Savile Row Londres · Zúrich",
+      checkWithManager: false,
+      howToEs: "Nunca mandes al cliente al probador con una sola prenda suelta y un buzo grueso de calle abajo. Colgale en el probador: 1) Su talle exacto, 2) Un talle o largo alternativo (ej. 52 Reg y 52 Short) por las dudas, y 3) Un midlayer técnico fino KJUS para que sienta el calce real sin su buzo abultado.",
+      whyWorksEs: "Evita que salga en medio del cambio o se frustre si le tiraba de hombros por tener un hoodie pesado debajo.",
+      phraseEn: "I hung a thin technical midlayer right in the fitting room for you—try the jacket over that instead of a street sweater so you feel how effortless the four-way stretch really is."
+    },
+    {
+      id: "srv-5",
+      moment: "fitting",
+      momentLabel: "2. Probador White-Glove",
+      titleEs: "Test de Postura de Ski & Micro-Ajuste Personal",
+      origin: "Zermatt · Kitzbühel",
+      checkWithManager: false,
+      howToEs: "Cuando sale al espejo, no digas solo «looks good». Pedile que cruce los brazos hacia adelante como clavando bastones, mostrale cómo ajustar los velcros laterales de cintura del pantalón (±1.5 pulgadas sin cinturón) y abrile el cierre AC-Vent del antebrazo.",
+      whyWorksEs: "Siente asesoramiento de sastre deportivo suizo en vez de despachante de ropa.",
+      phraseEn: "Cross your arms forward like you're planting ski poles—notice zero pull across your shoulder blades? And let me show you these hidden waist tabs so you never even need a belt."
+    },
+    {
+      id: "srv-6",
+      moment: "fitting",
+      momentLabel: "2. Probador White-Glove",
+      titleEs: "Tour de Detalles Ocultos (Paño de Antiparras & Bolsillo Graphene)",
+      origin: "Flagships KJUS Suiza",
+      checkWithManager: false,
+      howToEs: "Con la campera puesta, abrile el bolsillo para mostrarle dos sorpresas que la gente no ve en la percha: el paño de microfibra limpia-antiparras enganchado con elástico y el bolsillo térmico de Graphene que protege la batería del iPhone en días bajo cero.",
+      whyWorksEs: "Esos pequeños detalles de ingeniería son los que hacen decir «okay, I need this jacket».",
+      phraseEn: "Two hidden details our skiers love: there's a tethered microfiber goggle wipe right in this pocket, and your phone pocket is lined with Graphene so sub-zero chairlifts don't drain your battery."
+    },
+    {
+      id: "srv-7",
+      moment: "fitting",
+      momentLabel: "2. Probador White-Glove",
+      titleEs: "Servicio «Wear-It-Out» (Cortar Etiquetas y Guardar su Campera Vieja)",
+      origin: "Aspen · Vail · Beaver Creek",
+      checkWithManager: false,
+      howToEs: "Si hace mucho frío afuera o va directo a esquiar, ofrecele tras pagar cortar todas las etiquetas prolijamente con tijera, configurar su trampa de nieve / pase Epic Pass en el bolsillo de manga y doblar su campera anterior en una bolsa con su nombre para retirarla al final del día.",
+      whyWorksEs: "Gratificación instantánea y vínculo de confianza absoluto.",
+      phraseEn: "If you want to wear it right back out into the cold, I'll clip all the tags cleanly, help you pop your Epic Pass into the sleeve pocket, and pack your old coat neatly for you."
+    },
+    {
+      id: "srv-8",
+      moment: "concierge",
+      momentLabel: "3. Logística Resort & Hotel",
+      titleEs: " Custodia de Bolsas mientras Almuerzan o Hacen Après-Ski",
+      origin: "Beaver Creek Village · Courchevel",
+      checkWithManager: false,
+      howToEs: "Muchos huéspedes entran antes de almorzar en Beaver Creek Chophouse, Citzen, Dusty Boot o Hooked y no compran para no cargar bolsas enormes. Ofreceles guardar la compra cerrada con su nombre en trastienda hasta las 6:00 PM.",
+      whyWorksEs: "Elimina la excusa «volvemos después de comer» (cuando después del almuerzo ya no vuelven).",
+      phraseEn: "Don't worry about carrying garment bags to lunch—we'll tag your bag safely in the back so you can enjoy lunch and après hands-free and swing by on your walk home."
+    },
+    {
+      id: "srv-9",
+      moment: "concierge",
+      momentLabel: "3. Logística Resort & Hotel",
+      titleEs: "Coordinación con Bell Desk de Hoteles 5★ (Park Hyatt / Ritz / Pines)",
+      origin: "Park Hyatt · St. Regis · Four Seasons Resorts",
+      checkWithManager: true,
+      howToEs: "Vos trabajás en el Park Hyatt Beaver Creek y conocés exactamente cómo funciona el Bell Desk / Concierge. Consultá con tu manager de KJUS si hacen drop-off a pie al Bell Desk del Park Hyatt (que está a pasos en el mismo village) para tickets grandes o clientes VIP.",
+      whyWorksEs: "Para un huésped del Park Hyatt que compra 2 conjuntos ($4,000+), decir «se lo dejamos en el Bell Desk del Park Hyatt con su apellido y habitación» es servicio 6 estrellas.",
+      phraseEn: "Are you staying right up at the Park Hyatt? Let me check with my manager—for full kits we love coordinating a drop straight to the Bell Desk under your room name so you walk out empty-handed."
+    },
+    {
+      id: "srv-10",
+      moment: "concierge",
+      momentLabel: "3. Logística Resort & Hotel",
+      titleEs: "Llamada en Vivo y Hold con Nombre en Vail Lionshead",
+      origin: "Boutiques Hermanas de Lujo",
+      checkWithManager: false,
+      howToEs: "En lugar de decir «fijate si lo tienen en Vail», hacé que pruebe el talle en otro color en BC y llamá delante suyo a Vail Lionshead (970) 476-7633 para que un compañero toque físicamente la prenda y le ponga etiqueta con el nombre del cliente (o coordinen transferencia interna).",
+      whyWorksEs: "Verte levantar el teléfono en el acto por ellos demuestra compromiso real.",
+      phraseEn: "While you check the mirror in this 52, let me ring our Vail Lionshead boutique live so someone puts their hands on that exact color and tags it under your name."
+    },
+    {
+      id: "srv-11",
+      moment: "concierge",
+      momentLabel: "3. Logística Resort & Hotel",
+      titleEs: "Envío a Domicilio («Ship-to-Home Luggage Relief»)",
+      origin: "Fifth Avenue NY · Aspen · Rodeo Drive",
+      checkWithManager: true,
+      howToEs: "Preguntale a tu manager cuál es el procedimiento/tarifa de FedEx/UPS del local para enviar compras a domicilio dentro de EE. UU. Cuando un cliente duda por el espacio en la valija para volver por el aeropuerto de Eagle, ofrecelo en el acto.",
+      whyWorksEs: "Destraba ventas de varias prendas cuando viajaron solo con carry-on.",
+      phraseEn: "If your suitcases are packed tight for the flight out of Eagle, we can look into shipping your box straight to your house so you travel light."
+    },
+    {
+      id: "srv-12",
+      moment: "technical",
+      momentLabel: "4. Concierge Técnico",
+      titleEs: "Rescate de Batería Muerta & Limpieza de Antiparras",
+      origin: "Hospitalidad Alpina Suiza",
+      checkWithManager: false,
+      howToEs: "Si alguien comenta que se le apagó el teléfono por el frío o entra limpiando sus antiparras con un guante mojado, ofrecele cargar su teléfono 10 minutos detrás del mostrador o pasale un paño de microfibra limpio.",
+      whyWorksEs: "Diez minutos con el celular cargando = diez minutos conversando tranquilo y probándose ropa en el local.",
+      phraseEn: "If the cold drained your phone on the mountain, we can plug it in behind the counter for ten minutes while you warm up—and here's a clean microfiber cloth for your lenses."
+    },
+    {
+      id: "srv-13",
+      moment: "technical",
+      momentLabel: "4. Concierge Técnico",
+      titleEs: "Chequeo de Polaina & Ruedo sobre Bota de Ski",
+      origin: "Chamonix · Verbier",
+      checkWithManager: false,
+      howToEs: "Si entra con botas de ski puestas (o zapatillas altas), agachate un segundo con permiso para mostrarle cómo abre el cierre inferior del pantalón, cómo calza la trampa elástica sobre la bota y dónde actúa el refuerzo suizo Schoeller® anticortes contra los cantos.",
+      whyWorksEs: "Ese gesto experto a nivel del piso transmite oficio técnico inmediato.",
+      phraseEn: "Mind if I show you the cuff right at the boot? We reinforce the inner ankle with Swiss Schoeller anti-cut fabric so sharp ski edges won't slice your pant hem."
+    },
+    {
+      id: "srv-14",
+      moment: "technical",
+      momentLabel: "4. Concierge Técnico",
+      titleEs: "Briefing de 20 Segundos de Lavado Técnico & DWR",
+      origin: "Patagonia / Arc'teryx / KJUS Pro Care",
+      checkWithManager: false,
+      howToEs: "Mientras doblás la campera en papel/bolsa, regalale un consejo de experto: a fin de temporada lavarla con detergente líquido técnico (jamás suavizante en polvo) y darle 15 minutos de secadora tibia suave para reactivar las gotas del repelente DWR.",
+      whyWorksEs: "Hace sentir al cliente que compró una pieza de ingeniería que le va a durar 8 años.",
+      phraseEn: "Quick pro tip for the end of the season: wash it with gentle liquid tech-wash—never fabric softener—and tumble dry on low for fifteen minutes to wake the water-beading DWR right back up."
+    },
+    {
+      id: "srv-15",
+      moment: "clienteling",
+      momentLabel: "5. Cierre Omotenashi & Clienteling",
+      titleEs: "Pasaporte Personal de Talles Suizos («Swiss Fit Card»)",
+      origin: "Hermès · Brunello Cucinelli · Savile Row",
+      checkWithManager: false,
+      howToEs: "Incluso si ese día compra una sola cosa (o si todavía lo está pensando!), anotale prolijo en el dorso de una tarjeta de la tienda con tu nombre «Liam»: su talle exacto EU en campera, pantalón (con largo Short/Reg/Long) y midlayer.",
+      whyWorksEs: "La guardan en la billetera, la usan cuando su esposa/marido quiere hacerles un regalo y vuelven preguntando específicamente por Liam.",
+      phraseEn: "I wrote your exact KJUS Swiss sizes on my card for you—EU 52 jacket, 52 Regular pant—so anytime you or your family shop for you, you never have to guess."
+    },
+    {
+      id: "srv-16",
+      moment: "clienteling",
+      momentLabel: "5. Cierre Omotenashi & Clienteling",
+      titleEs: "Entrega «Omotenashi» a Dos Manos Fuera del Mostrador",
+      origin: "Ginza Tokio (Estándar Omotenashi Japonés)",
+      checkWithManager: false,
+      howToEs: "En Japón ningún asesor de lujo entrega una bolsa estirando el brazo por arriba de la caja registradora. Rodeá el mostrador, entregale la bolsa sosteniéndola con las dos manos a la altura suya, y acompañalo esos 4 metros hasta abrirle la puerta de salida.",
+      whyWorksEs: "Cuesta cero dólares, toma 8 segundos y el 99% de los vendedores en EE. UU. no lo hace: te distingue al instante.",
+      phraseEn: "(Walk around the counter, hand the bag with both hands, and open the door:) Thank you so much for coming in today—enjoy your runs tomorrow and stay warm out there!"
+    },
+    {
+      id: "srv-17",
+      moment: "clienteling",
+      momentLabel: "5. Cierre Omotenashi & Clienteling",
+      titleEs: "Tip Local Genuino de Beaver Creek («Insider Touch»)",
+      origin: "Concierges Les Clefs d'Or",
+      checkWithManager: false,
+      howToEs: "Cerrá cada buena charla con una recomendación real de local en Beaver Creek: las galletitas recién horneadas gratis a las 3:00 PM («Cookie Time» al pie de las escaleras), las pistas suaves con sol temprano en Bachelor Gulch / McCoy Park, o tomar algo tranquilo en el lobby/fuego del Park Hyatt.",
+      whyWorksEs: "Dejás de ser un vendedor más y pasás a ser «nuestro contacto local en Beaver Creek».",
+      phraseEn: "By the way—if you're wrapping up around three o'clock, don't miss warm chocolate-chip Cookie Time right at the base of the village, and catch early morning sun over on the Bachelor Gulch runs!"
+    },
+    {
+      id: "srv-18",
+      moment: "clienteling",
+      momentLabel: "5. Cierre Omotenashi & Clienteling",
+      titleEs: "Cápsula Pre-Seleccionada para el Día Siguiente («5-Minute Preview»)",
+      origin: "Personal Shopping Harrods / Bergdorf Goodman",
+      checkWithManager: false,
+      howToEs: "Cuando entra alguien apurado porque tiene reserva de cena en 10 minutos, no lo fuerces a probarse apurado: preguntale su talle, su hotel y qué colores usa, y ofrecele dejarle separadas 3 piezas exactas detrás del mostrador para que pase mañana 5 minutos con calma.",
+      whyWorksEs: "Convertís una visita apurada de $0 en una cita privada al día siguiente.",
+      phraseEn: "Don't rush your dinner reservation tonight! Tell me your usual size and favorite colors—I'll pull three pieces aside with your name so tomorrow you can try everything on in five easy minutes."
     }
   ],
 
@@ -1053,6 +1534,97 @@ window.BC_HUB_DATA = {
       scriptEn: "You're going to love skiing in this tomorrow—if the morning starts cold, keep those forearm AC-Vents zipped, and crack them open after lunch. Ask for Liam anytime you guys swing back through the village!",
       followUpEn: "Have an awesome rest of your week on the mountain!",
       whyEs: "Te recuerdan por tu nombre, dejan reseñas increíbles y vuelven a buscarte con amigos."
+    },
+    // 7. HOSPITALITY & VIP SERVICES SCRIPTS
+    {
+      id: "ho-1",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Ofrecer agua natural o con gas apenas entran del frío / altura",
+      scriptEn: "Welcome in—come warm up! Can I grab you guys a cold water—still or sparkling? That 8,100-foot mountain air dries you out quick.",
+      followUpEn: "And feel free to set your helmets or shopping bags right behind the counter so your hands are free.",
+      whyEs: "El gesto #1 de boutiques europeas: relaja al cliente y desactiva el «just browsing»."
+    },
+    {
+      id: "ho-2",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Cuidar a la pareja o familia que espera sentada",
+      scriptEn: "Grab a seat right here while he tries those on—can I get you a water as well? We're going to need your honest verdict on which color suits him best!",
+      followUpEn: "Are both of you skiing all week, or taking a spa day in the village too?",
+      whyEs: "Si quien acompaña está cómodo e incluido, aprueba compras mucho más altas."
+    },
+    {
+      id: "ho-3",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Guardarles las bolsas en el local mientras van a almorzar / après-ski",
+      scriptEn: "We can tag your garment bags safely in the back right now so you can head to lunch completely hands-free—just swing back by anytime before we close at six!",
+      followUpEn: "Where are you guys grabbing lunch today—Chophouse or Dusty Boot?",
+      whyEs: "Evita que posterguen el pago para después de comer."
+    },
+    {
+      id: "ho-4",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Entregar tarjeta con su talle suizo exacto («Swiss Fit Passport»)",
+      scriptEn: "I jotted your exact KJUS Swiss sizing on the back of my card—Jacket EU 52, Pant 52 Regular—so anytime you or your family shop for gifts, you've got it dialed in.",
+      followUpEn: "I'm Liam—reach out anytime if you ever want us to hold something before your next trip!",
+      whyEs: "Fidelización pura estilo Savile Row / Brunello Cucinelli."
+    },
+    {
+      id: "ho-5",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Salir con la campera puesta a la nieve («Wear-It-Out Service»)",
+      scriptEn: "Want to wear the new jacket right out into the village? Let me clip every tag cleanly for you, move your Epic Pass to the sleeve pocket, and pack your old coat neatly into our bag.",
+      followUpEn: "We can even hold your old coat behind the counter until you finish your runs!",
+      whyEs: "Servicio white-glove inolvidable en días helados."
+    },
+    {
+      id: "va-3",
+      stage: "value",
+      stageLabel: "4. Diferencias & Storytelling",
+      situationEs: "Comparar Pantalones: Formula Pant ($599) vs Formula Tech ($699) vs HexAir Bib ($799)",
+      scriptEn: "Our Formula Pant ($599) is the clean all-mountain classic in Short, Regular, and Long. Formula Tech ($699) adds 3D knee articulation and extra venting, while the HexAir Bib ($799) gives you full powder coverage with zero waistband pressure.",
+      followUpEn: "Do you prefer a tailored trouser waist, or full bib coverage for powder days?",
+      whyEs: "Te permite vender y comparar pantalones tan fácil como camperas."
+    },
+    {
+      id: "va-4",
+      stage: "value",
+      stageLabel: "4. Diferencias & Storytelling",
+      situationEs: "Comparar Midlayers: Charge ($249) vs Canyon ($229) vs Neila Mujer ($249)",
+      scriptEn: "A good midlayer makes or breaks a $1,500 ski jacket—Charge uses body-mapped waffle zones to release heat while you ski, and Canyon feels clean enough to wear straight into dinner at the hotel.",
+      followUpEn: "Try slipping this on under the jacket instead of cotton—feel how weightless the combo is?",
+      whyEs: "Suma $229–$249 casi en cada venta de campera."
+    },
+    {
+      id: "up-3",
+      stage: "upsell",
+      stageLabel: "5. Armar conjunto & Golf",
+      situationEs: "Comparar Golf: Pro 3L 3.0 ($579) vs Dexter 2.5L ($379) vs Chaleco ($399)",
+      scriptEn: "In Golf, Pro 3L is our tour-level stretch rain jacket for serious wet rounds—zero plastic crinkle in your swing—while Dexter packs ultra-tiny into your golf bag, and the vest is an everyday favorite ten months a year.",
+      followUpEn: "Do you walk most of your rounds back home, or ride a cart?",
+      whyEs: "Guía completa para cuando un cliente entra directo al sector Golf."
+    },
+    {
+      id: "ob-4",
+      stage: "objections",
+      stageLabel: "6. Objeciones & Stock Vail",
+      situationEs: "No tienen lugar en la valija para el vuelo de vuelta",
+      scriptEn: "Totally get it—flying out of Eagle with ski gear gets tight! Let me check our ship-to-home option at the register so we can send a box straight to your doorstep and keep your carry-ons light.",
+      followUpEn: "When do you guys fly back home?",
+      whyEs: "Destraba compras de conjuntos completos en fin de viaje."
+    },
+    {
+      id: "ho-6",
+      stage: "hospitality",
+      stageLabel: "7. Servicios VIP & Hospitalidad",
+      situationEs: "Despedida Omotenashi acompañando a la puerta + tip local de Beaver Creek",
+      scriptEn: "Let me grab the door for you guys! Enjoy those afternoon runs—and if you pass the base plaza at 3 PM, grab a fresh hot chocolate-chip cookie on your way back up!",
+      followUpEn: "See you guys next time—have an amazing trip!",
+      whyEs: "El último recuerdo que se llevan del local es calidez humana real."
     }
   ]
 };

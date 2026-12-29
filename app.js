@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_obhivion_hub_v2";
+  const STORAGE_KEY = "bc_alpine_hub_v3";
+  const LEGACY_KEY = "bc_obhivion_hub_v2";
   const DATA = window.BC_HUB_DATA;
   let LIVE_STOCK = { updatedAt: null, items: {} };
 
@@ -15,11 +16,39 @@
     { key: "sat", index: 6, name: "Sábado", short: "Sáb", hyattOff: false }
   ];
 
+  const MONTHS_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const MONTHS_FULL_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
   const JOBS = {
     hyatt: { id: "hyatt", label: "Park Hyatt · IRD", short: "Park Hyatt", cls: "job-hyatt", location: "Park Hyatt Beaver Creek · In-Room Dining" },
     kjus:  { id: "kjus",  label: "KJUS · Boutique",  short: "KJUS",       cls: "job-kjus",  location: "KJUS Beaver Creek · 46 Avondale Ln #115" },
     moose: { id: "moose", label: "Blue Moose Pizza", short: "Blue Moose", cls: "job-moose", location: "Blue Moose Pizza · Beaver Creek Village" },
     julia: { id: "julia", label: "Julia / Libre",    short: "Julia / Off",cls: "job-julia", location: "Tiempo libre / con Julia" }
+  };
+
+  const CAT_LABELS = {
+    "men-ski": "Hombre Ski",
+    "women-ski": "Mujer Ski",
+    "midlayers-pants": "Pantalón / Capa Media",
+    "golf": "Golf & Crossover"
+  };
+
+  const EU_TO_US_HINT = {
+    "46": "XS/30\"",
+    "48": "S/32\"",
+    "50": "M/34\"",
+    "52": "L/36\" Reg",
+    "52S": "36\" Short",
+    "52L": "36\" Long",
+    "54": "XL/38\"",
+    "56": "XXL/40\"",
+    "58": "3XL/42\"",
+    "34": "US 2-4",
+    "36": "US 4-6",
+    "38": "US 8",
+    "40": "US 10",
+    "42": "US 12",
+    "44": "US 14"
   };
 
   function buildAllOptions() {
@@ -217,8 +246,13 @@
       theme: "light",
       activeTab: "schedule",
       activePhase: "phase1",
-      schedView: "week", // week | calendar | options
-      salesMode: "practice", // practice | matcher | library
+      schedView: "month", // month | weekgrid | options
+      calMonth: "season", // season | jan-post | feb
+      selectedDateIso: "2026-12-28",
+      weekOffset: 0, // weeks from Sun Dec 27, 2026 (0 = Dec 27, 1 = Jan 3, 2 = Jan 10...)
+      salesMode: "services", // services | practice | matcher | library
+      serviceMoment: "all",
+      practiceCategory: "all",
       alertOneDayBefore: true,
       deductHyattBreak: false,
       alarmLeadMin: 45,
@@ -237,7 +271,9 @@
       compareIds: ["m-formula", "m-capture", "m-frozen-smoke"],
       catalogCategory: "spotlight5",
       catalogSearch: "",
-      // Mapa por prenda y talle: { "m-capture": { "52": "vail", "50": "bc" } }
+      quickProductId: "m-capture",
+      quickSearch: "",
+      quickSizeFilter: "all",
       sizeStatusMap: {
         "m-formula": { "48": "bc", "50": "bc", "52": "bc", "54": "bc", "56": "vail" },
         "m-hexair-edge": { "48": "bc", "50": "bc", "52": "vail", "54": "bc", "56": "bc" },
@@ -276,7 +312,7 @@
     const base = defaultState();
     const fromHash = importHashSyncIfPresent();
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
       const saved = raw ? JSON.parse(raw) : {};
       const merged = {
         ...base,
@@ -288,6 +324,15 @@
         telegram: { ...base.telegram, ...(saved.telegram || {}) },
         gist: { ...base.gist, ...(saved.gist || {}) }
       };
+      // Normalize legacy view IDs
+      if (!["schedule", "catalog", "stock", "sales"].includes(merged.activeTab)) {
+        merged.activeTab = "schedule";
+      }
+      if (merged.schedView === "calendar") merged.schedView = "month";
+      if (merged.schedView === "week") merged.schedView = "weekgrid";
+      if (!["month", "weekgrid", "options"].includes(merged.schedView)) merged.schedView = "month";
+      if (!["services", "practice", "matcher", "library"].includes(merged.salesMode)) merged.salesMode = "services";
+
       if (fromHash) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         setTimeout(() => showToast("Datos sincronizados desde tu link"), 400);
@@ -299,7 +344,7 @@
   }
 
   let state = loadState();
-  let editingTarget = null;
+  let editingTarget = null; // { phase, dayKey, shiftId }
 
   function saveState() {
     try {
@@ -360,12 +405,48 @@
     return Math.max(0, mins / 60);
   }
 
+  function shiftUsd(shift) {
+    const h = shiftDurationHours(shift);
+    if (shift.job === "hyatt") return h * state.rates.hyatt + state.rates.hyattTipsPerShift;
+    if (shift.job === "kjus") return h * state.rates.kjus;
+    if (shift.job === "moose") return h * state.rates.moose + state.rates.mooseTipsPerShift;
+    return 0;
+  }
+
   function formatUsd(n) {
     return "$" + Math.round(n).toLocaleString("en-US");
   }
 
   function formatHours(h) {
-    return (Math.round(h * 100) / 100).toString().replace(/\.0+$/, "") + " h";
+    return (Math.round(h * 100) / 100).toString().replace(/\.0+$/, "") + "h";
+  }
+
+  function toIsoDate(d) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function parseIsoDate(iso) {
+    const [y, m, d] = (iso || "2026-12-28").split("-").map(Number);
+    return new Date(y || 2026, (m || 12) - 1, d || 28);
+  }
+
+  function phaseForDate(dateObj) {
+    const cutoff = new Date(2027, 0, 5, 23, 59, 59);
+    return dateObj <= cutoff ? "phase1" : "phase2";
+  }
+
+  function shiftsForDate(dateObj) {
+    const ph = phaseForDate(dateObj);
+    const dayObj = DAYS.find((d) => d.index === dateObj.getDay()) || DAYS[0];
+    const list = (state.schedules[ph][dayObj.key] || []).slice().sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
+    let hours = 0;
+    let usd = 0;
+    list.forEach((s) => {
+      if (s.job !== "julia") hours += shiftDurationHours(s);
+      usd += shiftUsd(s);
+    });
+    return { phase: ph, dayObj, shifts: list, hours, usd };
   }
 
   function allProducts() {
@@ -377,6 +458,9 @@
     const now = new Date();
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone: "America/Denver",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       weekday: "short",
       hour: "2-digit",
       minute: "2-digit",
@@ -388,7 +472,8 @@
     const dayIdx = wkMap[map.weekday] ?? now.getDay();
     const hour = Number(map.hour === "24" ? 0 : map.hour);
     const minute = Number(map.minute);
-    return { dayIdx, hour, minute, totalMin: hour * 60 + minute };
+    const isoToday = `${map.year}-${map.month}-${map.day}`;
+    return { dayIdx, hour, minute, totalMin: hour * 60 + minute, isoToday };
   }
 
   function updateClockBanner() {
@@ -399,18 +484,15 @@
       clockEl.textContent = `Beaver Creek · ${dayObj.short} ${String(mt.hour).padStart(2, "0")}:${String(mt.minute).padStart(2, "0")}`;
     }
 
-    const sched = state.schedules[state.activePhase];
+    const todayDate = parseIsoDate(mt.isoToday);
     let banner = "Sin turnos próximos cargados";
 
     for (let offset = 0; offset < 7; offset++) {
-      const checkIdx = (mt.dayIdx + offset) % 7;
-      const d = DAYS.find((x) => x.index === checkIdx);
-      const shifts = (sched[d.key] || [])
-        .filter((s) => s.job !== "julia")
-        .slice()
-        .sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
+      const checkDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() + offset);
+      const info = shiftsForDate(checkDate);
+      const workShifts = info.shifts.filter((s) => s.job !== "julia");
 
-      for (const s of shifts) {
+      for (const s of workShifts) {
         const sMin = parseMinutes(s.start);
         const eMin = parseMinutes(s.end);
         if (offset === 0 && mt.totalMin >= sMin && mt.totalMin < eMin) {
@@ -421,7 +503,7 @@
         }
         if (offset > 0 || sMin > mt.totalMin) {
           const diff = offset * 1440 + sMin - mt.totalMin;
-          const when = offset === 0 ? "Hoy" : offset === 1 ? "Mañana" : d.short;
+          const when = offset === 0 ? "Hoy" : offset === 1 ? "Mañana" : info.dayObj.short;
           banner = `Próximo: ${JOBS[s.job].short} · ${when} ${s.start} (en ${Math.floor(diff / 60)}h ${diff % 60}m)`;
           offset = 99;
           break;
@@ -436,7 +518,7 @@
   function switchTab(tabId) {
     state.activeTab = tabId;
     saveState();
-    ["schedule", "catalog", "sizes", "stock", "sales"].forEach((id) => {
+    ["schedule", "catalog", "stock", "sales"].forEach((id) => {
       document.getElementById("view-" + id)?.classList.toggle("hidden", id !== tabId);
     });
     document.querySelectorAll("[data-nav]").forEach((btn) => {
@@ -445,7 +527,7 @@
     });
   }
 
-  // ==================== TAB 1: SCHEDULE, REAL CALENDAR & 6 OPTIONS ====================
+  // ==================== TAB 1: DETAILED VISUAL CALENDAR & PAYCHECK ====================
   function computeWeekStats(sched) {
     const hours = { hyatt: 0, kjus: 0, moose: 0, julia: 0 };
     const counts = { hyatt: 0, kjus: 0, moose: 0, julia: 0 };
@@ -500,8 +582,11 @@
     document.querySelectorAll("[data-sched-view]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-sched-view") === state.schedView));
     });
+    document.querySelectorAll("[data-cal-month]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-cal-month") === state.calMonth));
+    });
 
-    ["week", "calendar", "options"].forEach((v) => {
+    ["month", "weekgrid", "options"].forEach((v) => {
       document.getElementById("sched-subview-" + v)?.classList.toggle("hidden", v !== state.schedView);
     });
 
@@ -510,52 +595,296 @@
 
     document.getElementById("schedule-ledger").innerHTML = `
       <div class="ledger-item">
-        <div class="ledger-label">HORAS SEMANALES</div>
+        <div class="ledger-label">${state.activePhase === "phase1" ? "HORAS/SEM (HASTA 5 ENE)" : "HORAS/SEM (DESDE 6 ENE)"}</div>
         <div class="ledger-val">${formatHours(stats.workHours)}</div>
         <div class="ledger-sub">Hyatt ${formatHours(stats.hours.hyatt)} · KJUS ${formatHours(stats.hours.kjus)}${stats.hours.moose ? ` · Moose ${formatHours(stats.hours.moose)}` : ""}</div>
       </div>
       <div class="ledger-item">
-        <div class="ledger-label">SEMANA ESTIMADA</div>
+        <div class="ledger-label">INGRESO SEMANAL EST.</div>
         <div class="ledger-val">${formatUsd(stats.weeklyTotal)}</div>
         <div class="ledger-sub">Quincena (2 sem): <strong>${formatUsd(stats.biweeklyTotal)}</strong></div>
       </div>
       <div class="ledger-item">
-        <div class="ledger-label">HYATT + KJUS</div>
-        <div class="ledger-val">${formatUsd(stats.hyattTotal + stats.kjusPay)}</div>
-        <div class="ledger-sub">Hyatt ${formatUsd(stats.hyattTotal)} · KJUS ${formatUsd(stats.kjusPay)}</div>
+        <div class="ledger-label">MES (4 SEMANAS EST.)</div>
+        <div class="ledger-val">${formatUsd(stats.weeklyTotal * 4)}</div>
+        <div class="ledger-sub">Hyatt ${formatUsd(stats.hyattTotal)}/sem · KJUS ${formatUsd(stats.kjusPay)}/sem</div>
       </div>
       <div class="ledger-item">
-        <div class="ledger-label">${state.activePhase === "phase1" ? "BLUE MOOSE (HASTA 5/1)" : "BLOQUES CON JULIA / LIBRE"}</div>
-        <div class="ledger-val">${state.activePhase === "phase1" ? `${stats.counts.moose} turnos (${formatUsd(stats.mooseTotal)})` : `${stats.counts.julia} tardes libres`}</div>
-        <div class="ledger-sub">${state.activePhase === "phase1" ? "Último día: 5 de enero" : "Salís máx 19:15 · mejor descanso"}</div>
+        <div class="ledger-label">${state.activePhase === "phase1" ? "BLUE MOOSE (HASTA 5/1)" : "RITMO DESDE 6 ENERO"}</div>
+        <div class="ledger-val">${state.activePhase === "phase1" ? `${stats.counts.moose} turnos (${formatUsd(stats.mooseTotal)})` : `${stats.counts.julia || 2} tardes libres`}</div>
+        <div class="ledger-sub">${state.activePhase === "phase1" ? "Último turno Moose: Mar 5 Ene" : "Cero Moose · salís máx 19:15"}</div>
       </div>
     `;
 
-    // Subview A: Week Matrix
+    renderMonthCalendar();
+    renderWeekTimeGrid();
+    renderAllOptionsCards();
+    renderQuickEditList();
+    renderShiftEditor();
+
+    // Sync inputs
+    document.getElementById("chk-day-before").checked = Boolean(state.alertOneDayBefore);
+    document.getElementById("chk-hyatt-break").checked = Boolean(state.deductHyattBreak);
+    document.getElementById("rate-hyatt").value = state.rates.hyatt;
+    document.getElementById("tips-hyatt").value = state.rates.hyattTipsPerShift;
+    document.getElementById("rate-kjus").value = state.rates.kjus;
+    document.getElementById("rate-moose").value = state.rates.moose;
+    document.getElementById("tips-moose").value = state.rates.mooseTipsPerShift;
+    document.getElementById("alarm-lead").value = String(state.alarmLeadMin);
+    document.getElementById("tg-token").value = state.telegram.token || "";
+    document.getElementById("tg-chat").value = state.telegram.chatId || "";
+    document.getElementById("gist-token").value = state.gist.token || "";
+    document.getElementById("gist-id").value = state.gist.id || "";
+
+    const p1 = computeWeekStats(state.schedules.phase1);
+    const p2 = computeWeekStats(state.schedules.phase2);
+    document.getElementById("phase-insight-note").textContent =
+      `Comparativa clara: Hasta el 5 de enero hacés ~${formatUsd(p1.weeklyTotal)}/sem (${formatHours(p1.workHours)}). Desde el 6 de enero (dejando Blue Moose y sumando tardes en KJUS a $26/h) hacés ~${formatUsd(p2.weeklyTotal)}/sem (${formatHours(p2.workHours)}) durmiendo mejor antes de entrar 06:30 al Hyatt.`;
+
+    updateClockBanner();
+  }
+
+  function renderMonthCalendar() {
     const mt = getMountainNow();
-    // Compute upcoming date for each weekday starting from today for direct Google Calendar links
-    const nowLocal = new Date();
+    let start = new Date(2026, 11, 27); // Sun Dec 27, 2026
+    let numDays = 35; // 5 weeks
+
+    if (state.calMonth === "jan-post") {
+      start = new Date(2027, 0, 3); // Sun Jan 3 -> Sat Feb 6 (5 weeks spotlighting Jan 6+)
+      numDays = 35;
+    } else if (state.calMonth === "feb") {
+      start = new Date(2027, 0, 31); // Sun Jan 31 -> Sat Feb 27 (4 weeks)
+      numDays = 28;
+    }
+
+    let periodHours = 0;
+    let periodUsd = 0;
+    const heads = DAYS.map((d) =>
+      `<div class="month-head-cell"><span>${d.short.toUpperCase()}</span><span>${d.hyattOff ? "OFF HYATT" : "HYATT"}</span></div>`
+    ).join("");
+
+    const cells = [];
+    for (let i = 0; i < numDays; i++) {
+      const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const iso = toIsoDate(cur);
+      const info = shiftsForDate(cur);
+
+      const isDimmed = state.calMonth === "jan-post" && info.phase === "phase1";
+      if (!isDimmed) {
+        periodHours += info.hours;
+        periodUsd += info.usd;
+      }
+
+      const isToday = iso === mt.isoToday;
+      const isSelected = iso === state.selectedDateIso;
+      const isJan5 = iso === "2027-01-05";
+      const isJan6 = iso === "2027-01-06";
+
+      const blocksHtml = info.shifts.map((s) => {
+        const j = JOBS[s.job] || JOBS.kjus;
+        const pay = shiftUsd(s);
+        return `
+          <div class="mday-block ${j.cls}">
+            <div class="mday-block-time">${s.start}–${s.end} ${pay ? `· ${formatUsd(pay)}` : ""}</div>
+            <div class="mday-block-title">${escapeHtml(j.short)}</div>
+          </div>
+        `;
+      }).join("");
+
+      let badge = "";
+      if (isToday) badge = `<span class="today-pill">HOY</span>`;
+      else if (isJan5) badge = `<span class="tag tag-accent" style="padding:1px 6px;font-size:0.625rem;">FIN MOOSE</span>`;
+      else if (isJan6) badge = `<span class="tag tag-green" style="padding:1px 6px;font-size:0.625rem;">DESDE 6/1</span>`;
+
+      cells.push(`
+        <button type="button" class="month-day-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""} ${isJan5 || isJan6 ? "is-milestone" : ""} ${isDimmed ? "is-dimmed" : ""}" data-pick-date="${iso}">
+          <div class="mday-top">
+            <span class="mday-num">${cur.getDate()} ${MONTHS_ES[cur.getMonth()]} ${badge}</span>
+            <span class="mday-earn">${formatHours(info.hours)} · ${formatUsd(info.usd)}</span>
+          </div>
+          ${blocksHtml || `<span style="font-size:0.75rem;color:var(--muted);margin-top:6px;">Día libre</span>`}
+        </button>
+      `);
+    }
+
+    const labelRange = state.calMonth === "jan-post"
+      ? "Desde 6 Ene (32 días sin Moose)"
+      : state.calMonth === "feb"
+      ? "Febrero 2027 (28 días)"
+      : "27 Dic – 30 Ene (35 días)";
+
+    document.getElementById("month-totals-pill").textContent =
+      `${labelRange}: ${formatHours(periodHours)} · ~${formatUsd(periodUsd)} est.`;
+
+    document.getElementById("month-calendar-box").innerHTML =
+      `<div class="month-cal-grid">${heads}${cells.join("")}</div>`;
+
+    renderMonthDayInspector();
+  }
+
+  function renderMonthDayInspector() {
+    const selDate = parseIsoDate(state.selectedDateIso);
+    const info = shiftsForDate(selDate);
+    const nextDate = new Date(selDate.getFullYear(), selDate.getMonth(), selDate.getDate() + 1);
+    const nextInfo = shiftsForDate(nextDate);
+
+    // Compute rest gap before next morning's first work shift
+    const lastWork = info.shifts.filter((s) => s.job !== "julia").slice(-1)[0];
+    const nextFirstWork = nextInfo.shifts.filter((s) => s.job !== "julia")[0];
+    let restText = "Mañana sin madrugón temprano";
+    if (lastWork && nextFirstWork) {
+      const gapMins = (1440 - parseMinutes(lastWork.end)) + parseMinutes(nextFirstWork.start);
+      restText = `Ventana de descanso hasta mañana (${nextFirstWork.start} ${JOBS[nextFirstWork.job].short}): ${formatHours(gapMins / 60)}`;
+    }
+
+    const phaseLabel = info.phase === "phase1" ? "Etapa Hasta 5 Ene (con Moose)" : "Etapa Desde 6 Ene (Solo Hyatt + KJUS)";
+    const cards = info.shifts.length
+      ? info.shifts.map((s) => {
+          const j = JOBS[s.job] || JOBS.kjus;
+          const h = shiftDurationHours(s);
+          const pay = shiftUsd(s);
+          return `
+            <div class="inspector-shift-card ${j.cls}">
+              <div class="mono" style="font-size:0.75rem;font-weight:600;">${s.start} – ${s.end} (${formatHours(h)})</div>
+              <strong>${escapeHtml(j.label)}</strong>
+              <div style="font-size:0.75rem;opacity:0.9;">${pay ? `Est. ${formatUsd(pay)}` : "Tiempo personal"} ${s.note ? `· ${escapeHtml(s.note)}` : ""}</div>
+              <div style="display:flex;gap:8px;margin-top:4px;font-size:0.71875rem;">
+                <button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-edit-phase="${info.phase}" data-edit-day="${info.dayObj.key}" data-edit-id="${s.id}">Editar</button>
+                ${s.job !== "julia" ? `<a class="mono" style="color:inherit;text-decoration:underline;" href="${buildGoogleCalUrl(selDate, s)}" target="_blank" rel="noopener">+ Google Cal</a>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<span style="font-size:0.84375rem;color:var(--muted);">Día completamente libre.</span>`;
+
+    document.getElementById("month-day-inspector").innerHTML = `
+      <div>
+        <div class="mono" style="font-size:0.71875rem;color:var(--muted);">${phaseLabel.toUpperCase()}</div>
+        <div style="font-size:1.125rem;font-weight:700;letter-spacing:-0.02em;margin-top:2px;">
+          ${info.dayObj.name} ${selDate.getDate()} de ${MONTHS_FULL_ES[selDate.getMonth()]}
+        </div>
+        <div class="mono" style="font-size:0.8125rem;color:var(--accent);margin-top:3px;">
+          Total día: <strong>${formatHours(info.hours)}</strong> · <strong>${formatUsd(info.usd)}</strong>
+        </div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;">${escapeHtml(restText)}</div>
+      </div>
+      <div class="inspector-timeline">${cards}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-sm" data-add-phase="${info.phase}" data-add-day="${info.dayObj.key}">+ Sumar turno este ${info.dayObj.short}</button>
+        <button type="button" class="btn btn-sm" data-open-week-for="${toIsoDate(selDate)}">Ver esta semana por hora &rarr;</button>
+      </div>
+    `;
+  }
+
+  function renderWeekTimeGrid() {
+    const mt = getMountainNow();
+    const baseSunday = new Date(2026, 11, 27);
+    const weekStart = new Date(baseSunday.getFullYear(), baseSunday.getMonth(), baseSunday.getDate() + state.weekOffset * 7);
+    const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+
+    const START_HOUR = 6;  // 06:00
+    const END_HOUR = 23;   // 23:00 (17 rows * 44px = 748px)
+    const PX_PER_HR = 44;
+
+    let wkHours = 0;
+    let wkUsd = 0;
+
+    const colHeads = [];
+    const dayCols = [];
+
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+      const iso = toIsoDate(cur);
+      const info = shiftsForDate(cur);
+      wkHours += info.hours;
+      wkUsd += info.usd;
+
+      const isToday = iso === mt.isoToday;
+      const isJan6 = iso === "2027-01-06";
+
+      colHeads.push(`
+        <div class="week-tg-colhead ${isToday ? "is-today" : ""} ${isJan6 ? "is-jan6" : ""}">
+          <div class="wtg-dayname">
+            <span>${info.dayObj.short} ${cur.getDate()} ${MONTHS_ES[cur.getMonth()]}</span>
+            <button type="button" class="mono" style="border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:999px;width:22px;height:22px;cursor:pointer;font-size:0.75rem;line-height:1;" title="Sumar turno" data-add-phase="${info.phase}" data-add-day="${info.dayObj.key}">+</button>
+          </div>
+          <div class="wtg-daymeta">
+            <span>${formatHours(info.hours)} · ${formatUsd(info.usd)}</span>
+            ${isToday ? `<span class="today-pill">HOY</span>` : isJan6 ? `<span class="tag tag-green" style="padding:0 5px;font-size:0.625rem;">FASE 2</span>` : `<span>${info.phase === "phase1" ? "F1" : "F2"}</span>`}
+          </div>
+        </div>
+      `);
+
+      const eventsHtml = info.shifts.map((s) => {
+        const j = JOBS[s.job] || JOBS.kjus;
+        const sMin = Math.max(START_HOUR * 60, parseMinutes(s.start));
+        const eMin = Math.min(END_HOUR * 60, Math.max(sMin + 45, parseMinutes(s.end)));
+        const topPx = Math.round(((sMin - START_HOUR * 60) / 60) * PX_PER_HR);
+        const heightPx = Math.max(36, Math.round(((eMin - sMin) / 60) * PX_PER_HR) - 2);
+        const pay = shiftUsd(s);
+        const h = shiftDurationHours(s);
+
+        return `
+          <button type="button" class="wtg-event ${j.cls}" style="top:${topPx}px;height:${heightPx}px;" data-edit-phase="${info.phase}" data-edit-day="${info.dayObj.key}" data-edit-id="${s.id}" title="Tocá para editar o borrar (${escapeAttr(s.note || j.label)})">
+            <span class="wtg-ev-time">${s.start}–${s.end}</span>
+            <span class="wtg-ev-title">${escapeHtml(j.short)}</span>
+            ${heightPx >= 64 ? `<span class="wtg-ev-sub">${formatHours(h)}${pay ? ` · ${formatUsd(pay)}` : ""}</span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      dayCols.push(`<div class="week-tg-daycol ${isToday ? "is-today" : ""}">${eventsHtml}</div>`);
+    }
+
+    const hourLabels = [];
+    for (let h = START_HOUR; h < END_HOUR; h++) {
+      hourLabels.push(`<div class="wtg-hour-label">${String(h).padStart(2, "0")}:00</div>`);
+    }
+
+    const tagNote = weekEnd <= new Date(2027, 0, 5, 23, 59)
+      ? "Con Blue Moose"
+      : weekStart >= new Date(2027, 0, 6)
+      ? "Desde 6 Ene · Solo Hyatt + KJUS"
+      : "Semana de transición (5 Ene Fin Moose -> 6 Ene Nueva Rutina)";
+
+    document.getElementById("weekgrid-title").textContent =
+      `${weekStart.getDate()} ${MONTHS_ES[weekStart.getMonth()]} – ${weekEnd.getDate()} ${MONTHS_ES[weekEnd.getMonth()]} · ${tagNote}`;
+    document.getElementById("weekgrid-summary").textContent =
+      `Total semana: ${formatHours(wkHours)} · ~${formatUsd(wkUsd)}`;
+
+    document.getElementById("week-timegrid-box").innerHTML = `
+      <div class="week-tg-grid">
+        <div class="week-tg-corner mono" style="font-size:0.6875rem;color:var(--muted);text-align:right;">HORA</div>
+        ${colHeads.join("")}
+        <div class="week-tg-hours-axis">${hourLabels.join("")}</div>
+        ${dayCols.join("")}
+      </div>
+    `;
+  }
+
+  function renderQuickEditList() {
+    const mt = getMountainNow();
+    const sched = state.schedules[state.activePhase];
+    const refDate = state.activePhase === "phase1" ? new Date(2026, 11, 28) : new Date(2027, 0, 11);
+
     document.getElementById("week-matrix").innerHTML = DAYS.map((d) => {
       const isToday = d.index === mt.dayIdx;
-      const diffDays = (d.index - nowLocal.getDay() + 7) % 7;
-      const targetDate = new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate() + diffDays);
+      const diff = (d.index - refDate.getDay() + 7) % 7;
+      const targetDate = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + diff);
       const dayShifts = (sched[d.key] || []).slice().sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
 
       let dayH = 0;
       let dayUsd = 0;
       dayShifts.forEach((s) => {
-        const h = shiftDurationHours(s);
-        if (s.job !== "julia") dayH += h;
-        if (s.job === "hyatt") dayUsd += h * state.rates.hyatt + state.rates.hyattTipsPerShift;
-        if (s.job === "kjus") dayUsd += h * state.rates.kjus;
-        if (s.job === "moose") dayUsd += h * state.rates.moose + state.rates.mooseTipsPerShift;
+        if (s.job !== "julia") dayH += shiftDurationHours(s);
+        dayUsd += shiftUsd(s);
       });
 
       const pills = dayShifts.length
         ? dayShifts.map((s) => {
             const j = JOBS[s.job] || JOBS.kjus;
             return `
-              <button type="button" class="shift-pill ${j.cls}" data-edit-day="${d.key}" data-edit-id="${s.id}" title="${escapeAttr(s.note || "Tocá para editar")}">
+              <button type="button" class="shift-pill ${j.cls}" data-edit-phase="${state.activePhase}" data-edit-day="${d.key}" data-edit-id="${s.id}">
                 <span class="shift-dot"></span>
                 <span class="mono">${s.start}–${s.end}</span>
                 <span>${j.short}</span>
@@ -581,81 +910,12 @@
             <strong>${formatHours(dayH)}</strong> · ${formatUsd(dayUsd)}
           </div>
           <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
-            ${gcalHref ? `<a class="btn btn-sm" href="${gcalHref}" target="_blank" rel="noopener" title="Agendar en Google Calendar">+ GCal</a>` : ""}
-            <button type="button" class="btn btn-sm" data-add-day="${d.key}">+ Turno</button>
+            ${gcalHref ? `<a class="btn btn-sm" href="${gcalHref}" target="_blank" rel="noopener">+ GCal</a>` : ""}
+            <button type="button" class="btn btn-sm" data-add-phase="${state.activePhase}" data-add-day="${d.key}">+ Turno</button>
           </div>
         </div>
       `;
     }).join("");
-
-    // Subview B: Real 5-Week Calendar (Sun Dec 27, 2026 -> Sat Jan 30, 2027)
-    renderRealCalendar();
-
-    // Subview C: All 6 Options side by side
-    renderAllOptionsCards();
-
-    // Sync inputs
-    document.getElementById("chk-day-before").checked = Boolean(state.alertOneDayBefore);
-    document.getElementById("chk-hyatt-break").checked = Boolean(state.deductHyattBreak);
-    document.getElementById("rate-hyatt").value = state.rates.hyatt;
-    document.getElementById("tips-hyatt").value = state.rates.hyattTipsPerShift;
-    document.getElementById("rate-kjus").value = state.rates.kjus;
-    document.getElementById("rate-moose").value = state.rates.moose;
-    document.getElementById("tips-moose").value = state.rates.mooseTipsPerShift;
-    document.getElementById("alarm-lead").value = String(state.alarmLeadMin);
-    document.getElementById("tg-token").value = state.telegram.token || "";
-    document.getElementById("tg-chat").value = state.telegram.chatId || "";
-    document.getElementById("gist-token").value = state.gist.token || "";
-    document.getElementById("gist-id").value = state.gist.id || "";
-
-    const p1 = computeWeekStats(state.schedules.phase1);
-    const p2 = computeWeekStats(state.schedules.phase2);
-    document.getElementById("phase-insight-note").textContent =
-      `Comparativa: Hasta el 5/Ene sumás ~${formatUsd(p1.weeklyTotal)}/sem (${formatHours(p1.workHours)}). Desde el 6/Ene (sin Blue Moose y haciendo tardes en KJUS a $26/h) sumás ~${formatUsd(p2.weeklyTotal)}/sem (${formatHours(p2.workHours)}) terminando a las 19:15.`;
-
-    renderShiftEditor();
-    updateClockBanner();
-  }
-
-  function renderRealCalendar() {
-    const start = new Date(2026, 11, 27); // Domingo 27 Dic 2026
-    const cutoffJan5 = new Date(2027, 0, 5, 23, 59, 59);
-    const months = ["Dic", "Ene"];
-    const heads = DAYS.map((d) => `<div class="cal-head">${d.short.toUpperCase()}</div>`).join("");
-    const cells = [];
-
-    for (let i = 0; i < 35; i++) {
-      const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      const isP1 = cur <= cutoffJan5;
-      const sched = isP1 ? state.schedules.phase1 : state.schedules.phase2;
-      const dayObj = DAYS.find((d) => d.index === cur.getDay());
-      const shifts = (sched[dayObj.key] || []).slice().sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
-
-      const isJan5 = cur.getFullYear() === 2027 && cur.getMonth() === 0 && cur.getDate() === 5;
-      const isJan6 = cur.getFullYear() === 2027 && cur.getMonth() === 0 && cur.getDate() === 6;
-      const mLabel = cur.getMonth() === 11 ? months[0] : months[1];
-
-      const shiftBadges = shifts.map((s) => {
-        const j = JOBS[s.job] || JOBS.kjus;
-        return `<div class="cal-mini-shift ${j.cls}"><span class="mono">${s.start}–${s.end}</span> ${j.short}</div>`;
-      }).join("");
-
-      const firstWork = shifts.find((s) => s.job !== "julia");
-      const gcal = firstWork ? `<a class="cal-gcal-link" href="${buildGoogleCalUrl(cur, firstWork)}" target="_blank" rel="noopener">+ Google Cal</a>` : "";
-
-      cells.push(`
-        <div class="cal-cell ${isJan5 || isJan6 ? "is-milestone" : ""}">
-          <div class="cal-date">
-            <span>${cur.getDate()} ${mLabel}</span>
-            ${isJan5 ? `<span class="tag tag-accent">Fin Moose</span>` : isJan6 ? `<span class="tag">Nueva Fase</span>` : ""}
-          </div>
-          ${shiftBadges}
-          ${gcal}
-        </div>
-      `);
-    }
-
-    document.getElementById("real-calendar-grid").innerHTML = `<div class="cal-grid">${heads}${cells.join("")}</div>`;
   }
 
   function renderAllOptionsCards() {
@@ -664,20 +924,20 @@
       const st = computeWeekStats(o.schedule);
       const lines = DAYS.map((d) => {
         const txt = (o.schedule[d.key] || []).map((s) => `${s.start}–${s.end} ${JOBS[s.job].short}`).join(" + ");
-        return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:0.8125rem;"><strong>${d.short}</strong><span class="mono">${txt || "Libre"}</span></div>`;
+        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:0.8125rem;"><strong>${d.short}</strong><span class="mono" style="text-align:right;">${txt || "Libre"}</span></div>`;
       }).join("");
 
       return `
         <article class="surface surface-pad" style="display:grid;gap:10px;align-content:start;">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-            <span class="tag ${o.phase === "phase1" ? "tag-accent" : ""}">${o.phase === "phase1" ? "HASTA 5 ENERO" : "DESDE 6 ENERO"}</span>
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+            <span class="tag ${o.phase === "phase1" ? "tag-accent" : "tag-green"}">${o.phase === "phase1" ? "HASTA 5 ENERO" : "DESDE 6 ENERO"}</span>
             <span class="mono" style="font-weight:600;">${formatHours(st.workHours)} · ~${formatUsd(st.weeklyTotal)}/sem</span>
           </div>
-          <h3 style="font-size:1.0625rem;">${escapeHtml(o.title)}</h3>
+          <h3 style="font-size:1.03125rem;">${escapeHtml(o.title)}</h3>
           <p style="font-size:0.84375rem;color:var(--ink-soft);">${escapeHtml(o.desc)}</p>
           <div>${lines}</div>
           <div style="padding-top:6px;">
-            <button type="button" class="btn btn-sm btn-primary" data-use-option="${o.id}">Aplicar esta opción a ${o.phase === "phase1" ? "Hasta 5 Ene" : "Desde 6 Ene"}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-use-option="${o.id}">Aplicar y ver en Calendario (${o.phase === "phase1" ? "Hasta 5 Ene" : "Desde 6 Ene"})</button>
           </div>
         </article>
       `;
@@ -691,7 +951,8 @@
       box.innerHTML = "";
       return;
     }
-    const list = state.schedules[state.activePhase][editingTarget.dayKey] || [];
+    const targetPhase = editingTarget.phase || state.activePhase;
+    const list = state.schedules[targetPhase][editingTarget.dayKey] || [];
     const shift = list.find((s) => s.id === editingTarget.shiftId);
     const dayObj = DAYS.find((d) => d.key === editingTarget.dayKey);
     if (!shift || !dayObj) {
@@ -702,8 +963,8 @@
 
     box.classList.remove("hidden");
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <strong>Editar turno · ${dayObj.name}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <strong>Editar turno · ${dayObj.name} (${targetPhase === "phase1" ? "Esquema Hasta 5 Ene" : "Esquema Desde 6 Ene"})</strong>
         <button type="button" class="btn btn-sm" id="btn-close-editor">Cerrar</button>
       </div>
       <div class="form-grid">
@@ -729,9 +990,9 @@
           <input class="input" id="ed-note" type="text" value="${escapeAttr(shift.note || "")}" />
         </div>
       </div>
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" class="btn btn-sm btn-primary" id="btn-save-shift">Guardar</button>
-        <button type="button" class="btn btn-sm" id="btn-delete-shift">Eliminar bloque</button>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-primary" id="btn-save-shift">Guardar cambios</button>
+        <button type="button" class="btn btn-sm" id="btn-delete-shift">Eliminar turno</button>
       </div>
     `;
   }
@@ -744,31 +1005,28 @@
       return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`;
     };
 
-    // Exporta desde el 28 Dic 2026 hasta el 2 Feb 2027 (combinando Fase 1 hasta el 5/1 y Fase 2 desde el 6/1)
     const start = new Date(2026, 11, 28);
-    const cutoffJan5 = new Date(2027, 0, 5, 23, 59, 59);
     const lead = Number(state.alarmLeadMin) || 45;
 
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//The Obhivion Studio//Beaver Creek Hub//ES",
+      "PRODID:-//Beaver Creek Hub//Liam Winter 26-27//ES",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "X-WR-CALNAME:Turnos Beaver Creek (Liam)",
       "X-WR-TIMEZONE:America/Denver"
     ];
 
-    for (let i = 0; i < 37; i++) {
+    for (let i = 0; i < 62; i++) {
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      const sched = cur <= cutoffJan5 ? state.schedules.phase1 : state.schedules.phase2;
-      const dayObj = DAYS.find((d) => d.index === cur.getDay());
-      (sched[dayObj.key] || []).forEach((s, idx) => {
+      const info = shiftsForDate(cur);
+      info.shifts.forEach((s, idx) => {
         if (s.job === "julia") return;
         const j = JOBS[s.job] || JOBS.kjus;
         lines.push(
           "BEGIN:VEVENT",
-          `UID:obhivion-bc-${cur.getTime()}-${idx}@liamcourtot.github.io`,
+          `UID:beaver-creek-liam-${cur.getTime()}-${idx}@liamcourtot.github.io`,
           `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
           `DTSTART;TZID=America/Denver:${fmt(cur, s.start)}`,
           `DTEND;TZID=America/Denver:${fmt(cur, s.end)}`,
@@ -777,7 +1035,6 @@
           `DESCRIPTION:${(s.note || "Turno Beaver Creek").replace(/\n/g, " ")}`
         );
 
-        // AVISO 1 DÍA ANTES (-P1D = 24 horas antes)
         if (state.alertOneDayBefore) {
           lines.push(
             "BEGIN:VALARM",
@@ -788,7 +1045,6 @@
           );
         }
 
-        // AVISO ANTES DE ENTRAR (-PT45M)
         lines.push(
           "BEGIN:VALARM",
           `TRIGGER:-PT${lead}M`,
@@ -805,15 +1061,15 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "turnos-beaver-creek-avisos-1-dia-antes.ics";
+    a.download = "calendario-beaver-creek-avisos-1-dia-antes.ics";
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("Calendario descargado con aviso 1 día antes + " + lead + "m antes");
+    showToast("Calendario descargado (Dic–Feb) con aviso 1 día antes + " + lead + "m antes");
   }
 
-  // ==================== TAB 2: KJUS PHOTO CATALOG ====================
+  // ==================== TAB 2: KJUS CATALOG + MULTI-CATEGORY COMPARATOR ====================
   function renderWarmthPips(n) {
     let html = `<span class="warmth-meter" title="Abrigo ${n}/5">`;
     for (let i = 1; i <= 5; i++) html += `<span class="warmth-pip ${i <= n ? "on" : ""}"></span>`;
@@ -827,7 +1083,22 @@
     return `https://www.kjus.com/us/en/search?q=${encodeURIComponent(q)}`;
   }
 
+  function renderComparePresetsBar() {
+    const bar = document.getElementById("compare-presets-bar");
+    if (!bar) return;
+    bar.innerHTML = (DATA.comparePresets || []).map((pr) => {
+      const isActive = pr.ids.length === state.compareIds.length && pr.ids.every((id) => state.compareIds.includes(id));
+      return `
+        <button type="button" class="btn btn-sm ${isActive ? "btn-primary" : ""}" data-cmp-preset="${pr.id}" title="${escapeAttr(pr.desc)}">
+          ${escapeHtml(pr.label)}
+        </button>
+      `;
+    }).join("");
+  }
+
   function renderCatalog() {
+    renderComparePresetsBar();
+
     document.querySelectorAll("[data-cat]").forEach((c) => {
       c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === state.catalogCategory));
     });
@@ -860,6 +1131,7 @@
               <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;">
                 <h3 class="prod-title">${escapeHtml(p.name)}</h3>
                 ${p.sku ? `<span class="prod-sku">SKU ${escapeHtml(p.sku)}</span>` : ""}
+                <span class="tag">${escapeHtml(CAT_LABELS[p.category] || p.category)}</span>
               </div>
               ${p.aliasNote ? `<p style="font-size:0.8125rem;color:var(--accent);font-weight:600;margin-top:2px;">${escapeHtml(p.aliasNote)}</p>` : ""}
               <div class="prod-meta-line">
@@ -876,14 +1148,14 @@
               </div>
             </div>
 
-            <div style="display:grid;gap:8px;align-content:start;">
+            <div style="display:grid;gap:7px;align-content:start;">
               <button type="button" class="btn btn-sm ${isCmp ? "btn-primary" : ""}" data-toggle-compare="${p.id}">
                 ${isCmp ? "En comparador (Quitar)" : "Comparar lado a lado"}
               </button>
-              <button type="button" class="btn btn-sm" data-copy-text="${escapeAttr(p.pitchEn)}">Copiar pitch EN</button>
+              <button type="button" class="btn btn-sm" data-quick-inspect="${p.id}">Ver talles &amp; stock rápido</button>
               <button type="button" class="btn btn-sm" data-speak-en="${escapeAttr(p.pitchEn)}">Escuchar audio EN</button>
-              <a class="btn btn-sm" href="${escapeAttr(kjusUrlFor(p))}" target="_blank" rel="noopener">Stock en kjus.com &nearr;</a>
-              <button type="button" class="btn btn-sm" data-queue-vail="${p.id}">Pedir talle a Vail</button>
+              <button type="button" class="btn btn-sm" data-copy-text="${escapeAttr(p.pitchEn)}">Copiar pitch EN</button>
+              <a class="btn btn-sm" href="${escapeAttr(kjusUrlFor(p))}" target="_blank" rel="noopener">Ver en kjus.com &nearr;</a>
             </div>
           </article>
         `;
@@ -903,6 +1175,22 @@
     `).join("");
   }
 
+  function buildProductSelectOptions(selectedId) {
+    const groups = [
+      ["men-ski", "Camperas Hombre Ski"],
+      ["midlayers-pants", "Pantalones, Bibs & Midlayers"],
+      ["women-ski", "Camperas Mujer Ski"],
+      ["golf", "Golf & Crossover"]
+    ];
+    const prods = allProducts();
+    return groups.map(([cat, label]) => {
+      const opts = prods.filter((p) => p.category === cat).map((p) =>
+        `<option value="${p.id}" ${p.id === selectedId ? "selected" : ""}>${escapeHtml(p.name)} ($${p.priceUsd})</option>`
+      ).join("");
+      return opts ? `<optgroup label="${label}">${opts}</optgroup>` : "";
+    }).join("");
+  }
+
   function renderComparator() {
     const box = document.getElementById("compare-container");
     const items = state.compareIds.map((id) => allProducts().find((p) => p.id === id)).filter(Boolean);
@@ -911,52 +1199,87 @@
       box.innerHTML = "";
       return;
     }
+
     box.classList.remove("hidden");
+    const addSlotOptions = allProducts()
+      .filter((p) => !state.compareIds.includes(p.id))
+      .map((p) => `<option value="${p.id}">+ Sumar: ${escapeHtml(p.name)} ($${p.priceUsd})</option>`)
+      .join("");
+
     box.innerHTML = `
-      <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
-        <strong>Comparador visual (${items.length} prendas)</strong>
-        <button type="button" class="btn btn-sm" id="btn-clear-compare">Cerrar comparador</button>
+      <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--paper-2);">
+        <div>
+          <strong>Comparador multi-prenda (${items.length} seleccionadas)</strong>
+          <span style="font-size:0.8125rem;color:var(--muted);margin-left:8px;">Podés cambiar cualquier columna a pantalón, midlayer, golf o campera</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          ${items.length < 5 ? `
+            <select class="select" id="cmp-add-slot" style="height:34px;font-size:0.78125rem;width:auto;max-width:240px;">
+              <option value="">+ Agregar otra prenda...</option>
+              ${addSlotOptions}
+            </select>
+          ` : ""}
+          <button type="button" class="btn btn-sm" id="btn-clear-compare">Ocultar comparador</button>
+        </div>
       </div>
-      <table class="compare-table">
-        <thead>
-          <tr>
-            <th>MODELO</th>
-            ${items.map((p) => `
-              <th>
-                <img class="cmp-thumb" src="${escapeAttr(p.image || "./icon.svg")}" alt="${escapeAttr(p.name)}" />
-                <div><strong>${escapeHtml(p.name)}</strong></div>
-                <div class="mono" style="color:var(--accent);margin-top:2px;">$${Number(p.priceUsd).toLocaleString("en-US")}</div>
-              </th>
-            `).join("")}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>ABRIGO</td>
-            ${items.map((p) => `<td>${renderWarmthPips(p.warmth)}<div style="margin-top:4px;">${escapeHtml(p.warmthLabel || "")}</div></td>`).join("")}
-          </tr>
-          <tr>
-            <td>RELLENO</td>
-            ${items.map((p) => `<td>${escapeHtml(p.insulation)}</td>`).join("")}
-          </tr>
-          <tr>
-            <td>MEMBRANA</td>
-            ${items.map((p) => `<td>${escapeHtml(p.shellTech || "")} · ${escapeHtml(p.liningTech || "")}</td>`).join("")}
-          </tr>
-          <tr>
-            <td>DIFERENCIA</td>
-            ${items.map((p) => `<td>${escapeHtml(p.keyDiffEs)}</td>`).join("")}
-          </tr>
-          <tr>
-            <td>PITCH EN</td>
-            ${items.map((p) => `<td>"${escapeHtml(p.pitchEn)}"</td>`).join("")}
-          </tr>
-        </tbody>
-      </table>
+      <div class="compare-scroll">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>PRENDA</th>
+              ${items.map((p, idx) => `
+                <th>
+                  <div style="margin-bottom:8px;">
+                    <select class="select" data-cmp-slot="${idx}" style="height:32px;font-size:0.75rem;padding:0 10px;">
+                      ${buildProductSelectOptions(p.id)}
+                    </select>
+                  </div>
+                  <img class="cmp-thumb" src="${escapeAttr(p.image || "./icon.svg")}" alt="${escapeAttr(p.name)}" />
+                  <div><strong>${escapeHtml(p.name)}</strong></div>
+                  <div class="mono" style="color:var(--accent);margin-top:2px;">$${Number(p.priceUsd).toLocaleString("en-US")} · ${escapeHtml(p.sku || "")}</div>
+                </th>
+              `).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>TIPO &amp; CALCE</td>
+              ${items.map((p) => {
+                const isPant = /pant|bib/i.test(p.name);
+                return `<td><strong>${escapeHtml(CAT_LABELS[p.category] || p.category)}</strong><div style="margin-top:3px;color:var(--ink-soft);">Calce: ${escapeHtml(p.fit || "Regular")}${isPant ? " · Largos Short / Regular / Long" : ""}</div></td>`;
+              }).join("")}
+            </tr>
+            <tr>
+              <td>ABRIGO &amp; AGUA</td>
+              ${items.map((p) => `<td>${renderWarmthPips(p.warmth)}<div style="margin-top:4px;">${escapeHtml(p.warmthLabel || "")}</div><div class="mono" style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${escapeHtml(p.waterproof || "20K / 20K")}</div></td>`).join("")}
+            </tr>
+            <tr>
+              <td>CONSTRUCCIÓN</td>
+              ${items.map((p) => `<td>${escapeHtml(p.insulation)}<div style="color:var(--muted);margin-top:3px;">${escapeHtml(p.shellTech || "")} · ${escapeHtml(p.liningTech || "")}</div></td>`).join("")}
+            </tr>
+            <tr>
+              <td>DIFERENCIA CLAVE</td>
+              ${items.map((p) => `<td>${escapeHtml(p.keyDiffEs)}</td>`).join("")}
+            </tr>
+            <tr>
+              <td>PITCH EN INGLÉS</td>
+              ${items.map((p) => `
+                <td>
+                  "${escapeHtml(p.pitchEn)}"
+                  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm" data-speak-en="${escapeAttr(p.pitchEn)}">Audio EN</button>
+                    <button type="button" class="btn btn-sm" data-quick-inspect="${p.id}">Ver talles</button>
+                  </div>
+                </td>
+              `).join("")}
+            </tr>
+          </tbody>
+        </table>
+      </div>
     `;
   }
 
-  // ==================== TAB 3: GUÍA DE TALLES (36 REGULAR, ETC.) ====================
+  // ==================== COLLAPSIBLE SIZE GUIDE (AT BOTTOM OF CATALOG) ====================
   function populateSizeSelectorOptions() {
     const type = document.getElementById("sz-type").value;
     const sel = document.getElementById("sz-val");
@@ -988,34 +1311,34 @@
       const inseam = len === "short" ? row.shortIn : len === "long" ? row.longIn : row.regIn;
       const tagCode = len === "short" ? `EU ${row.eu} Short (${row.eu}S)` : len === "long" ? `EU ${row.eu} Long (${row.eu}L)` : `EU ${row.eu} Regular (etiqueta «${row.eu}»)`;
       out.innerHTML = `
-        <div class="mono" style="font-size:0.75rem;opacity:0.8;">TALLE KJUS EXACTO A BUSCAR EN PERCHERO</div>
+        <div class="mono" style="font-size:0.71875rem;opacity:0.82;">TALLE KJUS EXACTO A BUSCAR</div>
         <div class="fit-answer-big">${tagCode} · US ${row.alpha}</div>
-        <div style="font-size:0.90625rem;opacity:0.92;">Para cintura US <strong>${row.usWaist} ${lenWord}</strong>: cubre cintura real ${row.waistRange} (con velcro lateral regulable) y tiro de pierna <strong>${inseam}</strong>. ${row.noteEs}.</div>
-        <div style="font-size:0.84375rem;opacity:0.88;margin-top:4px;"><strong>Qué decirle en inglés:</strong> "A US ${row.usWaist.replace('"', '')} ${lenWord.toLowerCase()} maps right to our EU ${row.eu} ${lenWord}—that's a ${row.alpha} with a ${inseam.replace('"', '-inch')} inseam and built-in waist adjusters."</div>
+        <div style="font-size:0.875rem;opacity:0.92;">Para cintura US <strong>${row.usWaist} ${lenWord}</strong>: cubre cintura ${row.waistRange} y tiro <strong>${inseam}</strong>. ${row.noteEs}.</div>
+        <div style="font-size:0.8125rem;opacity:0.88;"><strong>En inglés:</strong> "A US ${row.usWaist.replace('"', '')} ${lenWord.toLowerCase()} maps right to our EU ${row.eu} ${lenWord}—that's a ${row.alpha} with a ${inseam.replace('"', '-inch')} inseam and built-in waist adjusters."</div>
       `;
     } else if (type === "men-jacket") {
       const row = DATA.sizeGuide.menJackets.find((r) => r.eu === eu) || DATA.sizeGuide.menJackets[3];
       out.innerHTML = `
-        <div class="mono" style="font-size:0.75rem;opacity:0.8;">CAMPERA / MIDLAYER HOMBRE KJUS</div>
+        <div class="mono" style="font-size:0.71875rem;opacity:0.82;">CAMPERA / MIDLAYER HOMBRE KJUS</div>
         <div class="fit-answer-big">EU ${row.eu} · US ${row.alpha}</div>
-        <div style="font-size:0.90625rem;opacity:0.92;">Equivale a saco <strong>US ${row.usSuit}</strong> (pecho ${row.chest} · ${row.heightTip} · ${row.weightTip}). Nota: HexAir y Lasse son corte más atlético; si quiere calce relajado llevá también un talle más.</div>
-        <div style="font-size:0.84375rem;opacity:0.88;margin-top:4px;"><strong>Qué decirle en inglés:</strong> "In KJUS Swiss sizing, a ${row.usSuit} jacket is an EU ${row.eu} (${row.alpha})—try this on over a thin midlayer and cross your arms forward."</div>
+        <div style="font-size:0.875rem;opacity:0.92;">Equivale a saco <strong>US ${row.usSuit}</strong> (pecho ${row.chest} · ${row.heightTip} · ${row.weightTip}).</div>
+        <div style="font-size:0.8125rem;opacity:0.88;"><strong>En inglés:</strong> "In KJUS Swiss sizing, a ${row.usSuit} jacket is an EU ${row.eu} (${row.alpha})—try this over a thin midlayer and cross your arms forward."</div>
       `;
     } else {
       const row = DATA.sizeGuide.womenAll.find((r) => r.eu === eu) || DATA.sizeGuide.womenAll[1];
       const inseam = len === "short" ? row.shortIn : len === "long" ? row.longIn : row.regIn;
       out.innerHTML = `
-        <div class="mono" style="font-size:0.75rem;opacity:0.8;">MUJER CAMPERA &amp; PANTALÓN KJUS</div>
+        <div class="mono" style="font-size:0.71875rem;opacity:0.82;">MUJER CAMPERA &amp; PANTALÓN KJUS</div>
         <div class="fit-answer-big">EU ${row.eu} ${lenWord} · (${row.usNum} / ${row.alpha})</div>
-        <div style="font-size:0.90625rem;opacity:0.92;">Busto ${row.bust} · Cintura ${row.waist} · Cadera ${row.hip}. En pantalón el largo <strong>${lenWord}</strong> tiene tiro de <strong>${inseam}</strong>.</div>
-        <div style="font-size:0.84375rem;opacity:0.88;margin-top:4px;"><strong>Qué decirle en inglés:</strong> "${row.usNum} is right at an EU ${row.eu} (${row.alpha}) in KJUS—and in pants we carry ${lenWord} (${inseam.replace('"', '-inch')} inseam) so the hem hits your ski boot cleanly."</div>
+        <div style="font-size:0.875rem;opacity:0.92;">Busto ${row.bust} · Cintura ${row.waist} · Tiro <strong>${inseam}</strong>.</div>
+        <div style="font-size:0.8125rem;opacity:0.88;"><strong>En inglés:</strong> "${row.usNum} is right at an EU ${row.eu} (${row.alpha})—and in pants we carry ${lenWord} (${inseam.replace('"', '-inch')} inseam)."</div>
       `;
     }
   }
 
   function renderSizeGuideTables() {
     document.getElementById("tbl-men-pants").innerHTML = `
-      <thead><tr><th>US Waist</th><th>Letra</th><th>KJUS EU</th><th>Short</th><th>Regular</th><th>Long</th></tr></thead>
+      <thead><tr><th>US Waist</th><th>Letra</th><th>KJUS EU</th><th>Short</th><th>Reg</th><th>Long</th></tr></thead>
       <tbody>${DATA.sizeGuide.menPants.map((r) => `
         <tr ${r.eu === "52" ? 'style="font-weight:600;background:var(--ghost);"' : ""}>
           <td>${r.usWaist}</td><td>${r.alpha}</td><td class="mono">EU ${r.eu}</td><td>${r.shortIn}</td><td>${r.regIn}</td><td>${r.longIn}</td>
@@ -1031,23 +1354,93 @@
     `;
 
     document.getElementById("tbl-women-all").innerHTML = `
-      <thead><tr><th>US Mujer</th><th>Letra</th><th>KJUS EU</th><th>Cintura</th><th>Short / Reg / Long</th></tr></thead>
+      <thead><tr><th>US Mujer</th><th>Letra</th><th>KJUS EU</th><th>Cintura</th><th>S / R / L</th></tr></thead>
       <tbody>${DATA.sizeGuide.womenAll.map((r) => `
-        <tr><td>${r.usNum}</td><td>${r.alpha}</td><td class="mono">EU ${r.eu}</td><td>${r.waist}</td><td>${r.shortIn} / ${r.regIn} / ${r.longIn}</td></tr>
+        <tr><td>${r.usNum}</td><td>${r.alpha}</td><td class="mono">EU ${r.eu}</td><td>${r.waist}</td><td>${r.shortIn}/${r.regIn}/${r.longIn}</td></tr>
       `).join("")}</tbody>
     `;
 
     document.getElementById("inseam-rules-box").innerHTML = DATA.sizeGuide.inseamRulesEs.map((r) => `
-      <div style="padding-bottom:10px;border-bottom:1px solid var(--line);">
-        <strong>${escapeHtml(r.label)}</strong>
-        <p style="font-size:0.84375rem;color:var(--ink-soft);margin-top:2px;">Hombre: ${escapeHtml(r.menHeight)} · Mujer: ${escapeHtml(r.womenHeight)}</p>
-        <p style="font-size:0.8125rem;color:var(--muted);margin-top:2px;">${escapeHtml(r.tagNote)}</p>
+      <div style="padding-bottom:8px;border-bottom:1px solid var(--line);font-size:0.8125rem;">
+        <strong>${escapeHtml(r.label)}</strong> — Hombre: ${escapeHtml(r.menHeight)} · Mujer: ${escapeHtml(r.womenHeight)}
+        <div style="color:var(--muted);margin-top:2px;">${escapeHtml(r.tagNote)}</div>
       </div>
     `).join("");
   }
 
-  // ==================== TAB 4: LIVE STOCK & VAIL ORDER QUEUE ====================
+  // ==================== TAB 3: QUICK STOCK/SIZE LOOKUP & VAIL QUEUE ====================
+  function getEffectiveSizeStatus(p, sz) {
+    const prodMap = state.sizeStatusMap[p.id] || {};
+    if (prodMap[sz]) return prodMap[sz];
+    const live = LIVE_STOCK.items[p.id];
+    if (live && live.sizesInStock && live.sizesInStock.length) {
+      return live.sizesInStock.includes(sz) ? "bc" : "out";
+    }
+    return "bc";
+  }
+
+  function renderQuickLookupCard() {
+    const prods = allProducts();
+    const sel = document.getElementById("quick-stock-select");
+    const q = (state.quickSearch || "").trim().toLowerCase();
+
+    // Populate select if needed
+    sel.innerHTML = buildProductSelectOptions(state.quickProductId);
+
+    // If user typed a search query, pick best matching product automatically
+    let activeProd = prods.find((p) => p.id === state.quickProductId) || prods[0];
+    if (q) {
+      const match = prods.find((p) => `${p.name} ${p.sku || ""} ${p.aliasNote || ""}`.toLowerCase().includes(q));
+      if (match) {
+        activeProd = match;
+        sel.value = match.id;
+      }
+    }
+
+    if (!activeProd) return;
+    const live = LIVE_STOCK.items[activeProd.id];
+    const sizes = (live && live.allSizes && live.allSizes.length ? live.allSizes : activeProd.defaultSizes) || ["48", "50", "52", "54", "56"];
+    const colors = (live && live.colors && live.colors.length ? live.colors : activeProd.defaultColors) || [];
+
+    const sizeButtons = sizes.map((sz) => {
+      const st = getEffectiveSizeStatus(activeProd, sz);
+      const hint = EU_TO_US_HINT[sz] ? ` (${EU_TO_US_HINT[sz]})` : "";
+      const stWord = st === "bc" ? "En BC" : st === "vail" ? "Pedir Vail" : "Agotado";
+      return `
+        <button type="button" class="sz-pill" style="height:34px;padding:0 12px;font-size:0.78125rem;" data-st="${st}" data-sz-prod="${activeProd.id}" data-sz-val="${escapeAttr(sz)}">
+          EU ${escapeHtml(sz)}${escapeHtml(hint)} · ${stWord}
+        </button>
+      `;
+    }).join("");
+
+    document.getElementById("quick-lookup-result").innerHTML = `
+      <div class="quick-lookup-card">
+        <div class="prod-photo-wrap" style="max-width:110px;aspect-ratio:4/5;">
+          <img class="prod-photo" src="${escapeAttr(activeProd.image || "./icon.svg")}" alt="${escapeAttr(activeProd.name)}" />
+        </div>
+        <div style="display:grid;gap:6px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;">
+            <strong style="font-size:1.125rem;">${escapeHtml(activeProd.name)}</strong>
+            <span class="prod-sku">SKU ${escapeHtml(activeProd.sku || "KJUS")}</span>
+            <span class="prod-price">$${Number(activeProd.priceUsd).toLocaleString("en-US")}</span>
+          </div>
+          <div style="font-size:0.8125rem;color:var(--ink-soft);">
+            <strong>Colores sincronizados hoy:</strong> ${colors.length ? escapeHtml(colors.join(" · ")) : " Estándar temporada"}
+          </div>
+          <div class="sizes-strip" style="margin-top:4px;">${sizeButtons}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+            <a class="btn btn-sm btn-primary" href="${escapeAttr(kjusUrlFor(activeProd))}" target="_blank" rel="noopener">Ver talles exactos en kjus.com &nearr;</a>
+            <button type="button" class="btn btn-sm" data-queue-vail="${activeProd.id}">+ Cargar pedido a Vail Lionshead</button>
+            <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail (970) 476-7633</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderStockTab() {
+    renderQuickLookupCard();
+
     const sel = document.getElementById("vq-prod");
     const prev = sel.value;
     sel.innerHTML = allProducts().map((p) =>
@@ -1062,13 +1455,12 @@
     if (LIVE_STOCK.updatedAt) {
       const dt = new Date(LIVE_STOCK.updatedAt);
       document.getElementById("live-sync-stamp").textContent =
-        `Última sincro automática web: ${dt.toLocaleDateString("es-AR")} · 08:00 MT`;
+        `GitHub Sync Gratis · Activo (${dt.toLocaleDateString("es-AR")} 08:00 MT)`;
     }
 
-    // Queue list
     const qBox = document.getElementById("vail-queue-list");
     if (!state.vailQueue.length) {
-      qBox.innerHTML = `<p style="padding:14px 0;color:var(--muted);font-size:0.875rem;">No tenés prendas pendientes para pedir a Vail. Cuando en kjus.com veas un talle/color que acá no está, agregalo arriba o tocá un talle abajo.</p>`;
+      qBox.innerHTML = `<p style="padding:14px 0;color:var(--muted);font-size:0.875rem;">No tenés prendas pendientes para pedir a Vail. Tocá un talle arriba para pasarlo a «Pedir Vail» o agregalo con el formulario.</p>`;
     } else {
       qBox.innerHTML = state.vailQueue.map((item) => `
         <div class="day-row vail-queue-row">
@@ -1089,24 +1481,26 @@
       `).join("");
     }
 
-    // Size matrix per product
-    document.getElementById("stock-matrix-list").innerHTML = allProducts().map((p) => {
+    const szFilter = state.quickSizeFilter || "all";
+    const q = (state.quickSearch || "").trim().toLowerCase();
+
+    const filteredMatrix = allProducts().filter((p) => {
+      if (q && !`${p.name} ${p.sku || ""}`.toLowerCase().includes(q)) return false;
+      if (szFilter === "all") return true;
+      const live = LIVE_STOCK.items[p.id];
+      const sizes = (live && live.allSizes && live.allSizes.length ? live.allSizes : p.defaultSizes) || [];
+      return sizes.some((s) => s.startsWith(szFilter));
+    });
+
+    document.getElementById("stock-matrix-list").innerHTML = filteredMatrix.map((p) => {
       const live = LIVE_STOCK.items[p.id];
       const sizes = (live && live.allSizes && live.allSizes.length ? live.allSizes : p.defaultSizes) || ["48", "50", "52", "54", "56"];
       const colors = (live && live.colors && live.colors.length ? live.colors : p.defaultColors) || [];
-      const prodMap = state.sizeStatusMap[p.id] || {};
 
       const pills = sizes.map((sz) => {
-        // Default from live web feed if not overridden locally
-        let st = prodMap[sz];
-        if (!st) {
-          if (live && live.sizesInStock && live.sizesInStock.length) {
-            st = live.sizesInStock.includes(sz) ? "bc" : "out";
-          } else {
-            st = "bc";
-          }
-        }
-        return `<button type="button" class="sz-pill" data-st="${st}" data-sz-prod="${p.id}" data-sz-val="${escapeAttr(sz)}" title="Tocá para cambiar: En BC / Pedir a Vail / Agotado">${escapeHtml(sz)}</button>`;
+        const st = getEffectiveSizeStatus(p, sz);
+        const highlight = szFilter !== "all" && sz.startsWith(szFilter) ? 'style="outline:2px solid var(--ink);"' : "";
+        return `<button type="button" class="sz-pill" ${highlight} data-st="${st}" data-sz-prod="${p.id}" data-sz-val="${escapeAttr(sz)}" title="Tocá: En BC / Pedir a Vail / Agotado">${escapeHtml(sz)}</button>`;
       }).join("");
 
       return `
@@ -1142,7 +1536,7 @@
     return `Hey Vail team! Liam here at KJUS Beaver Creek. Checking if you have these on the floor or backstock to hold/transfer for BC:\n${lines}\nLet me know whenever you get a second—thank you!`;
   }
 
-  // ==================== TAB 5: SALES COACH & ROLEPLAY SIMULATOR ====================
+  // ==================== TAB 4: LUXURY SERVICES, 22 PRACTICE CHALLENGES & SCRIPTS ====================
   function speakEnglish(text) {
     if (!("speechSynthesis" in window)) {
       showToast("Tu navegador no soporta voz; leelo en pantalla");
@@ -1156,8 +1550,57 @@
     showToast("Reproduciendo pronunciación en inglés...");
   }
 
+  function renderLuxuryServices() {
+    document.querySelectorAll("[data-srv-moment]").forEach((c) => {
+      c.setAttribute("aria-pressed", String(c.getAttribute("data-srv-moment") === state.serviceMoment));
+    });
+
+    const list = (DATA.luxuryServices || []).filter((s) =>
+      state.serviceMoment === "all" || s.moment === state.serviceMoment
+    );
+
+    document.getElementById("luxury-services-list").innerHTML = list.map((s) => `
+      <article class="surface surface-pad service-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+          <span class="tag tag-accent">${escapeHtml(s.momentLabel)}</span>
+          <span class="tag ${s.checkWithManager ? "" : "tag-green"}">${s.checkWithManager ? "Consultar política manager" : "Lo hacés vos · $0"}</span>
+        </div>
+        <h3 style="font-size:1.0625rem;">${escapeHtml(s.titleEs)}</h3>
+        <div class="mono" style="font-size:0.71875rem;color:var(--muted);">Inspirado en: ${escapeHtml(s.origin)}</div>
+        <p style="font-size:0.875rem;color:var(--ink-soft);">${escapeHtml(s.howToEs)}</p>
+        <p style="font-size:0.8125rem;color:var(--muted);"><strong>Efecto en la venta:</strong> ${escapeHtml(s.whyWorksEs)}</p>
+        <div class="pitch-quote" style="margin-top:auto;">
+          <div class="mono" style="font-size:0.6875rem;color:var(--muted);margin-bottom:3px;">CÓMO OFRECERLO EN INGLÉS:</div>
+          <strong>"${escapeHtml(s.phraseEn)}"</strong>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" data-speak-en="${escapeAttr(s.phraseEn)}">Escuchar EN</button>
+            <button type="button" class="btn btn-sm" data-copy-text="${escapeAttr(s.phraseEn)}">Copiar frase</button>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  function categoryOfChallenge(ch) {
+    if (ch.category) return ch.category;
+    if (["pr-2"].includes(ch.id)) return "hospitality";
+    if (["pr-4", "pr-9", "pr-10", "pr-12"].includes(ch.id)) return "closing-vip";
+    return "sizing-tech";
+  }
+
+  function filteredChallenges() {
+    const all = DATA.practiceChallenges || [];
+    if (state.practiceCategory === "all") return all;
+    return all.filter((ch) => categoryOfChallenge(ch) === state.practiceCategory);
+  }
+
   function renderPracticeSimulator() {
-    const list = DATA.practiceChallenges;
+    document.querySelectorAll("[data-prac-cat]").forEach((c) => {
+      c.setAttribute("aria-pressed", String(c.getAttribute("data-prac-cat") === state.practiceCategory));
+    });
+
+    const list = filteredChallenges();
+    if (!list.length) return;
     const idx = ((state.practiceIndex % list.length) + list.length) % list.length;
     const ch = list[idx];
     const chosenIdx = state.practiceAnswered[ch.id];
@@ -1182,11 +1625,11 @@
       const winning = ch.options.find((x) => x.correct);
       feedbackHtml = `
         <div class="pitch-quote" style="margin-top:14px;">
-          <strong>${picked.correct ? "¡Respuesta nivel Luxury Advisor!" : "Ojo acá — mirá por qué conviene la otra:"}</strong>
+          <strong>${picked.correct ? "¡Respuesta nivel Luxury Advisor!" : "Mirá por qué conviene la otra opción:"}</strong>
           <p style="margin-top:4px;">${escapeHtml(picked.feedbackEs)}</p>
           ${!picked.correct ? `<p style="margin-top:6px;"><strong>Por qué gana la correcta:</strong> ${escapeHtml(winning.feedbackEs)}</p>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-sm btn-primary" data-speak-en="${escapeAttr(winning.en)}">Escuchar cómo suena en inglés</button>
+            <button type="button" class="btn btn-sm btn-primary" data-speak-en="${escapeAttr(winning.en)}">Escuchar pronunciación EN</button>
             <button type="button" class="btn btn-sm" data-copy-text="${escapeAttr(winning.en)}">Copiar frase ganadora</button>
           </div>
         </div>
@@ -1196,29 +1639,29 @@
     document.getElementById("practice-stage").innerHTML = `
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="tag tag-accent">ESCENARIO ${idx + 1} DE ${list.length}</span>
+          <span class="tag tag-accent">DESAFÍO ${idx + 1} DE ${list.length}</span>
           <strong>${escapeHtml(ch.topic)}</strong>
         </div>
         <div class="mono" style="font-size:0.8125rem;color:var(--muted);">
-          Aciertos: <strong>${state.practiceScore}/${answeredCount}</strong>
+          Puntaje total: <strong>${state.practiceScore}/${answeredCount}</strong>
           <button type="button" class="btn btn-sm" id="btn-reset-practice" style="margin-left:8px;">Reiniciar</button>
         </div>
       </div>
 
-      <p style="font-size:0.84375rem;color:var(--muted);margin-bottom:6px;">Contexto: ${escapeHtml(ch.contextEs)}</p>
+      <p style="font-size:0.84375rem;color:var(--muted);margin-bottom:6px;">Escena: ${escapeHtml(ch.contextEs)}</p>
       <div class="paper-block" style="margin-bottom:14px;">
-        <div class="mono" style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">EL GUEST TE DICE EN INGLÉS:</div>
-        <p style="font-size:1.125rem;font-weight:600;letter-spacing:-0.015em;">"${escapeHtml(ch.guestEn)}"</p>
+        <div class="mono" style="font-size:0.71875rem;color:var(--muted);margin-bottom:4px;">EL GUEST EN PISO:</div>
+        <p style="font-size:1.09375rem;font-weight:600;letter-spacing:-0.015em;">"${escapeHtml(ch.guestEn)}"</p>
         <button type="button" class="btn btn-sm" style="margin-top:10px;" data-speak-en="${escapeAttr(ch.guestEn)}">Escuchar al guest</button>
       </div>
 
-      <div class="mono" style="font-size:0.75rem;color:var(--muted);">ELEGÍ QUÉ LE RESPONDERÍAS VOS:</div>
+      <div class="mono" style="font-size:0.71875rem;color:var(--muted);">ELEGÍ TU RESPUESTA:</div>
       <div>${optsHtml}</div>
       ${feedbackHtml}
 
       <div style="display:flex;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);">
         <button type="button" class="btn btn-sm" id="btn-prev-practice">&larr; Anterior</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-next-practice">Siguiente situación &rarr;</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-next-practice">Siguiente desafío &rarr;</button>
       </div>
     `;
   }
@@ -1230,43 +1673,54 @@
 
     let picks = "";
     let phrase = "";
+    let vipService = "";
 
     if (gender === "women") {
       if (climate === "vip-luxury") {
-        picks = "1° Women's Cashmere Tech ($2,999) · 2° Women's Capture Down ($1,499)";
+        picks = "1° Women's Cashmere Tech ($2,999) · 2° Women's Capture Down ($1,499) + Neila Midlayer ($249)";
         phrase = "Let me show you our crown jewel—genuine Italian cashmere laminated to a 20K waterproof membrane with goose down.";
+        vipService = "Servicio VIP sugerido: Agua con gas + Prepararle el probador con el Neila Midlayer + Consultar si se hospeda en el Park Hyatt/Ritz para custodia de bolsas.";
       } else if (climate === "cold-sensitive") {
         picks = "1° Women's Capture Down ($1,499) · 2° Women's Arabella ($1,199)";
         phrase = "Coming from warmer weather, slip into the Capture—700-fill down and Graphene keep you cozy on windy lifts while still stretching four ways.";
+        vipService = "Servicio VIP sugerido: Ofrecer agua apenas entra del frío + Mostrarle el bolsillo térmico de Graphene para que no se apague su iPhone.";
       } else {
-        picks = "1° Women's Formula ($1,099) + Women's Formula Pant ($599) + Neila Midlayer ($249)";
+        picks = "1° Women's Formula ($1,099) + Women's Formula Pant ($599 · Short/Reg/Long)";
         phrase = "Try our signature Women's Formula on for ten seconds—every layer stretches four ways for a tailored, never-bulky silhouette.";
+        vipService = "Servicio VIP sugerido: Colgarle dos largos de pantalón en el probador (Short 29\" y Regular 31\") + Tarjeta con su talle EU exacto.";
       }
     } else {
       if (climate === "vip-luxury") {
         picks = "1° Men's Verbier Luxe ($1,999 · Loro Piana Wool) · 2° Men's Frozen Smoke ($1,699 · Aerogel)";
         phrase = "Let me put you in our Verbier Luxe—crafted from Italian Loro Piana merino wool with a 20K/30K stretch membrane and 750-fill goose down.";
+        vipService = "Servicio VIP sugerido: Valet de abrigo y bolsas + Asiento y agua para su pareja + Entrega Omotenashi a dos manos en la puerta.";
       } else if (climate === "cold-sensitive") {
         picks = "1° Men's Capture ($1,599 · 700 Down) · 2° Men's Frozen Smoke ($1,699 · Aerogel)";
-        phrase = "Since chairlifts here hit cold when you're visiting from warm weather, try the Capture—true 700-fill down warmth with full four-way stretch and a Graphene battery-saving phone pocket.";
+        phrase = "Since chairlifts here hit cold when you're visiting from warm weather, try the Capture—true 700-fill down warmth with full four-way stretch.";
+        vipService = "Servicio VIP sugerido: Servicio «Wear-It-Out» (cortarle etiquetas y guardar su campera vieja si hoy está pasando frío) + Demo bolsillo Graphene.";
       } else if (climate === "runs-hot") {
-        picks = "1° Men's HexAir Edge ($1,499 · Polartec Alpha) · 2° Men's Lasse Airflow ($1,399)";
-        phrase = "Since you ski hard and hate overheating, try the HexAir Edge—Polartec Alpha and VaporTemp release sweat vapor continuously so you never chill on the lift.";
+        picks = "1° Men's HexAir Edge ($1,499 · Polartec Alpha) · 2° Men's Lasse Airflow ($1,399) + Charge Midlayer ($249)";
+        phrase = "Since you ski hard and hate overheating, try the HexAir Edge—Polartec Alpha and VaporTemp release sweat vapor continuously.";
+        vipService = "Servicio VIP sugerido: «Swiss Trio» en probador (hacer que se saque el buzo de algodón y la pruebe sobre el Charge Midlayer técnico).";
       } else {
         picks = "1° Men's Formula ($1,099) · 2° Men's Cirque ($1,299) + Formula Pant ($599)";
         phrase = "Slip into our flagship Formula for ten seconds—the outer shell, insulation, and Graphene lining all stretch four ways together.";
+        vipService = "Servicio VIP sugerido: Test de postura de bastones + Mostrar paño limpia-antiparras oculto + Anotar su talle EU en tarjeta personal.";
       }
     }
 
     const extra = golf === "yes"
-      ? `<p style="margin-top:8px;"><strong>Cruce a Golf (10 meses al año en su casa):</strong> Mostrale la <em>Pro 3L 3.0 Rain Jacket ($579)</em> o el <em>Golf Vest ($399)</em>: "By the way, feel how silent our four-way stretch golf rain jacket is in a backswing."</p>`
+      ? `<p style="margin-top:8px;"><strong>Cruce a Golf (10 meses al año en su casa):</strong> Mostrale la <em>Pro 3L 3.0 Rain Jacket ($579)</em> o el <em>Golf Vest ($399)</em>: "Take five seconds to feel how silent our four-way stretch golf rain jacket is in a backswing."</p>`
+      : golf === "lunch"
+      ? `<p style="margin-top:8px;"><strong>Destrabe Logístico Village:</strong> Ofrecele custodia de bolsas: "We'll tag your garment bags safely in back while you enjoy lunch hands-free—just swing by before six!"</p>`
       : `<p style="margin-top:8px;"><strong>Conjunto completo en probador:</strong> Sumale <em>Formula Pant ($599 · recordá: 36 Reg = EU 52)</em> + <em>Charge Midlayer ($249)</em>.</p>`;
 
     document.getElementById("gm-recommendation").innerHTML = `
       <p><strong>Qué bajar de la percha:</strong> ${picks}</p>
       <p style="margin-top:6px;"><strong>Qué decirle en inglés:</strong> "${escapeHtml(phrase)}"</p>
+      <p style="margin-top:6px;color:var(--accent);"><strong>${escapeHtml(vipService)}</strong></p>
       ${extra}
-      <div style="margin-top:10px;display:flex;gap:8px;">
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-sm btn-primary" data-speak-en="${escapeAttr(phrase)}">Escuchar frase EN</button>
         <button type="button" class="btn btn-sm" data-copy-text="${escapeAttr(phrase)}">Copiar</button>
       </div>
@@ -1277,10 +1731,11 @@
     document.querySelectorAll("[data-sales-mode]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-sales-mode") === state.salesMode));
     });
-    ["practice", "matcher", "library"].forEach((m) => {
+    ["services", "practice", "matcher", "library"].forEach((m) => {
       document.getElementById("sales-subview-" + m)?.classList.toggle("hidden", m !== state.salesMode);
     });
 
+    renderLuxuryServices();
     renderPracticeSimulator();
     renderGuestMatcher();
 
@@ -1410,6 +1865,25 @@
         return;
       }
 
+      if (e.target.closest("#btn-jump-quick-stock")) {
+        switchTab("stock");
+        setTimeout(() => document.getElementById("quick-stock-search")?.focus(), 60);
+        return;
+      }
+
+      const quickInspect = e.target.closest("[data-quick-inspect]");
+      if (quickInspect) {
+        state.quickProductId = quickInspect.getAttribute("data-quick-inspect");
+        state.quickSearch = "";
+        const inp = document.getElementById("quick-stock-search");
+        if (inp) inp.value = "";
+        saveState();
+        switchTab("stock");
+        renderStockTab();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
       if (e.target.closest("#btn-theme-toggle")) {
         state.theme = state.theme === "dark" ? "light" : "dark";
         saveState();
@@ -1427,9 +1901,20 @@
         return;
       }
 
+      // Phase toggle -> syncs BOTH paycheck numbers AND visual Month/Week Calendars!
       const phaseBtn = e.target.closest("[data-phase]");
       if (phaseBtn) {
-        state.activePhase = phaseBtn.getAttribute("data-phase");
+        const nextPhase = phaseBtn.getAttribute("data-phase");
+        state.activePhase = nextPhase;
+        if (nextPhase === "phase2") {
+          state.calMonth = "jan-post";
+          state.selectedDateIso = "2027-01-06";
+          state.weekOffset = 2; // Sun Jan 10 - Sat Jan 16 (full post-Moose week)
+        } else {
+          state.calMonth = "season";
+          state.selectedDateIso = "2026-12-29";
+          state.weekOffset = 0; // Sun Dec 27 - Sat Jan 2 (with Moose)
+        }
         editingTarget = null;
         saveState();
         renderSchedule();
@@ -1444,16 +1929,85 @@
         return;
       }
 
+      const cmBtn = e.target.closest("[data-cal-month]");
+      if (cmBtn) {
+        state.calMonth = cmBtn.getAttribute("data-cal-month");
+        if (state.calMonth === "jan-post") {
+          state.activePhase = "phase2";
+          state.selectedDateIso = "2027-01-06";
+        } else if (state.calMonth === "feb") {
+          state.activePhase = "phase2";
+          state.selectedDateIso = "2027-02-01";
+        } else {
+          state.selectedDateIso = "2026-12-28";
+        }
+        saveState();
+        renderSchedule();
+        return;
+      }
+
+      const pickDate = e.target.closest("[data-pick-date]");
+      if (pickDate) {
+        state.selectedDateIso = pickDate.getAttribute("data-pick-date");
+        const dt = parseIsoDate(state.selectedDateIso);
+        state.activePhase = phaseForDate(dt);
+        saveState();
+        renderSchedule();
+        return;
+      }
+
+      const openWk = e.target.closest("[data-open-week-for]");
+      if (openWk) {
+        const dt = parseIsoDate(openWk.getAttribute("data-open-week-for"));
+        const baseSun = new Date(2026, 11, 27);
+        const diffDays = Math.floor((dt.getTime() - baseSun.getTime()) / 86400000);
+        state.weekOffset = Math.max(0, Math.floor(diffDays / 7));
+        state.schedView = "weekgrid";
+        saveState();
+        renderSchedule();
+        return;
+      }
+
+      if (e.target.closest("#btn-prev-week")) {
+        state.weekOffset = Math.max(-1, state.weekOffset - 1);
+        saveState();
+        renderSchedule();
+        return;
+      }
+      if (e.target.closest("#btn-next-week")) {
+        state.weekOffset = Math.min(8, state.weekOffset + 1);
+        saveState();
+        renderSchedule();
+        return;
+      }
+      if (e.target.closest("#btn-jump-w-p1")) {
+        state.weekOffset = 0;
+        state.activePhase = "phase1";
+        saveState();
+        renderSchedule();
+        return;
+      }
+      if (e.target.closest("#btn-jump-w-p2")) {
+        state.weekOffset = 2;
+        state.activePhase = "phase2";
+        saveState();
+        renderSchedule();
+        return;
+      }
+
       const useOpt = e.target.closest("[data-use-option]");
       if (useOpt) {
         const opt = buildAllOptions().find((o) => o.id === useOpt.getAttribute("data-use-option"));
         if (opt) {
           state.schedules[opt.phase] = clone(opt.schedule);
           state.activePhase = opt.phase;
-          state.schedView = "week";
+          state.calMonth = opt.phase === "phase2" ? "jan-post" : "season";
+          state.selectedDateIso = opt.phase === "phase2" ? "2027-01-06" : "2026-12-29";
+          state.weekOffset = opt.phase === "phase2" ? 2 : 0;
+          state.schedView = "month";
           saveState();
           renderSchedule();
-          showToast("Opción aplicada a tu agenda");
+          showToast("Opción aplicada — mirá cómo quedó tu calendario");
         }
         return;
       }
@@ -1461,6 +2015,7 @@
       const editPill = e.target.closest("[data-edit-day]");
       if (editPill) {
         editingTarget = {
+          phase: editPill.getAttribute("data-edit-phase") || state.activePhase,
           dayKey: editPill.getAttribute("data-edit-day"),
           shiftId: editPill.getAttribute("data-edit-id")
         };
@@ -1471,8 +2026,9 @@
 
       const addDay = e.target.closest("[data-add-day]");
       if (addDay) {
+        const targetPhase = addDay.getAttribute("data-add-phase") || state.activePhase;
         const dayKey = addDay.getAttribute("data-add-day");
-        const list = state.schedules[state.activePhase][dayKey] || [];
+        const list = state.schedules[targetPhase][dayKey] || [];
         const ns = {
           id: "sh_" + Date.now(),
           job: list.some((s) => s.job === "hyatt") ? "kjus" : "hyatt",
@@ -1481,10 +2037,11 @@
           note: ""
         };
         list.push(ns);
-        state.schedules[state.activePhase][dayKey] = list;
-        editingTarget = { dayKey, shiftId: ns.id };
+        state.schedules[targetPhase][dayKey] = list;
+        editingTarget = { phase: targetPhase, dayKey, shiftId: ns.id };
         saveState();
         renderSchedule();
+        document.getElementById("shift-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
@@ -1495,7 +2052,8 @@
       }
 
       if (e.target.closest("#btn-save-shift") && editingTarget) {
-        const list = state.schedules[state.activePhase][editingTarget.dayKey] || [];
+        const ph = editingTarget.phase || state.activePhase;
+        const list = state.schedules[ph][editingTarget.dayKey] || [];
         const s = list.find((x) => x.id === editingTarget.shiftId);
         if (s) {
           s.job = document.getElementById("ed-job").value;
@@ -1506,13 +2064,14 @@
         editingTarget = null;
         saveState();
         renderSchedule();
-        showToast("Turno guardado");
+        showToast("Turno actualizado en el calendario");
         return;
       }
 
       if (e.target.closest("#btn-delete-shift") && editingTarget) {
-        const list = state.schedules[state.activePhase][editingTarget.dayKey] || [];
-        state.schedules[state.activePhase][editingTarget.dayKey] = list.filter((x) => x.id !== editingTarget.shiftId);
+        const ph = editingTarget.phase || state.activePhase;
+        const list = state.schedules[ph][editingTarget.dayKey] || [];
+        state.schedules[ph][editingTarget.dayKey] = list.filter((x) => x.id !== editingTarget.shiftId);
         editingTarget = null;
         saveState();
         renderSchedule();
@@ -1520,12 +2079,34 @@
         return;
       }
 
-      // Catalog
+      // Catalog & Universal Multi-Category Comparator
       const catChip = e.target.closest("[data-cat]");
       if (catChip) {
         state.catalogCategory = catChip.getAttribute("data-cat");
         saveState();
         renderCatalog();
+        return;
+      }
+
+      const presetBtn = e.target.closest("[data-cmp-preset]");
+      if (presetBtn) {
+        const pr = (DATA.comparePresets || []).find((x) => x.id === presetBtn.getAttribute("data-cmp-preset"));
+        if (pr) {
+          state.compareIds = pr.ids.slice();
+          saveState();
+          renderCatalog();
+          document.getElementById("compare-container")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+
+      if (e.target.closest("#btn-open-custom-compare")) {
+        if (state.compareIds.length < 2) {
+          state.compareIds = ["m-formula-pant", "m-hexair-bib", "m-charge-midlayer"];
+        }
+        saveState();
+        renderCatalog();
+        document.getElementById("compare-container")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
@@ -1539,14 +2120,6 @@
         }
         saveState();
         renderCatalog();
-        return;
-      }
-
-      if (e.target.closest("#btn-compare-top5")) {
-        state.compareIds = ["m-formula", "m-hexair-edge", "m-capture", "m-frozen-smoke", "m-verbier-luxe"];
-        saveState();
-        renderCatalog();
-        document.getElementById("compare-container")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
@@ -1574,7 +2147,9 @@
       const qv = e.target.closest("[data-queue-vail]");
       if (qv) {
         const pid = qv.getAttribute("data-queue-vail");
+        state.quickProductId = pid;
         switchTab("stock");
+        renderStockTab();
         const sel = document.getElementById("vq-prod");
         if (sel) {
           sel.value = pid;
@@ -1582,7 +2157,7 @@
           const openLink = document.getElementById("btn-open-selected-kjus");
           if (openLink && p) openLink.href = kjusUrlFor(p);
         }
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        document.getElementById("vq-prod")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
 
@@ -1608,7 +2183,7 @@
               status: "pending"
             });
           }
-          showToast(`Talle ${sz} marcado para pedir a Vail`);
+          showToast(`Talle ${sz} sumado para pedir a Vail`);
         }
         saveState();
         renderStockTab();
@@ -1634,7 +2209,7 @@
         return;
       }
 
-      // Sales Mode & Practice
+      // Sales Mode, Luxury Services & 22 Practice Challenges
       const sm = e.target.closest("[data-sales-mode]");
       if (sm) {
         state.salesMode = sm.getAttribute("data-sales-mode");
@@ -1643,9 +2218,26 @@
         return;
       }
 
+      const srvMom = e.target.closest("[data-srv-moment]");
+      if (srvMom) {
+        state.serviceMoment = srvMom.getAttribute("data-srv-moment");
+        saveState();
+        renderLuxuryServices();
+        return;
+      }
+
+      const pracCat = e.target.closest("[data-prac-cat]");
+      if (pracCat) {
+        state.practiceCategory = pracCat.getAttribute("data-prac-cat");
+        state.practiceIndex = 0;
+        saveState();
+        renderPracticeSimulator();
+        return;
+      }
+
       const pickOpt = e.target.closest("[data-practice-pick]");
       if (pickOpt) {
-        const list = DATA.practiceChallenges;
+        const list = filteredChallenges();
         const idx = ((state.practiceIndex % list.length) + list.length) % list.length;
         const ch = list[idx];
         const oIdx = Number(pickOpt.getAttribute("data-practice-pick"));
@@ -1661,14 +2253,16 @@
       }
 
       if (e.target.closest("#btn-next-practice")) {
-        state.practiceIndex = (state.practiceIndex + 1) % DATA.practiceChallenges.length;
+        const len = filteredChallenges().length || 1;
+        state.practiceIndex = (state.practiceIndex + 1) % len;
         saveState();
         renderPracticeSimulator();
         return;
       }
 
       if (e.target.closest("#btn-prev-practice")) {
-        state.practiceIndex = (state.practiceIndex - 1 + DATA.practiceChallenges.length) % DATA.practiceChallenges.length;
+        const len = filteredChallenges().length || 1;
+        state.practiceIndex = (state.practiceIndex - 1 + len) % len;
         saveState();
         renderPracticeSimulator();
         return;
@@ -1690,6 +2284,26 @@
         saveState();
         renderSalesTab();
         return;
+      }
+    });
+
+    // Dynamic comparator slot changes
+    document.addEventListener("change", (e) => {
+      const slotSel = e.target.closest("[data-cmp-slot]");
+      if (slotSel) {
+        const idx = Number(slotSel.getAttribute("data-cmp-slot"));
+        const newId = slotSel.value;
+        if (newId) {
+          state.compareIds[idx] = newId;
+          saveState();
+          renderCatalog();
+        }
+        return;
+      }
+      if (e.target.id === "cmp-add-slot" && e.target.value) {
+        state.compareIds.push(e.target.value);
+        saveState();
+        renderCatalog();
       }
     });
 
@@ -1817,6 +2431,23 @@
       renderSalesTab();
     });
 
+    // Quick stock search & select
+    document.getElementById("quick-stock-search").addEventListener("input", (e) => {
+      state.quickSearch = e.target.value;
+      renderStockTab();
+    });
+    document.getElementById("quick-stock-select").addEventListener("change", (e) => {
+      state.quickProductId = e.target.value;
+      state.quickSearch = "";
+      document.getElementById("quick-stock-search").value = "";
+      saveState();
+      renderStockTab();
+    });
+    document.getElementById("quick-size-filter").addEventListener("change", (e) => {
+      state.quickSizeFilter = e.target.value;
+      renderStockTab();
+    });
+
     // Size calculator events
     document.getElementById("sz-type").addEventListener("change", populateSizeSelectorOptions);
     document.getElementById("sz-val").addEventListener("change", updateSizeCalculator);
@@ -1865,7 +2496,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "beaver-creek-obhivion-backup.json";
+      a.download = "beaver-creek-hub-backup.json";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -1900,7 +2531,6 @@
     renderSalesTab();
   }
 
-  // Load daily synced KJUS stock JSON over HTTP(S)
   if (location.protocol.startsWith("http")) {
     fetch("./kjus-live-stock.json")
       .then((r) => (r.ok ? r.json() : null))

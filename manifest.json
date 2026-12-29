@@ -1,7 +1,7 @@
 {
-  "name": "The Obhivion Studio · Beaver Creek Hub",
-  "short_name": "BC · Obhivion",
-  "description": "Agenda, Google Calendar, Guía de Talles, Stock Vail y Playbook KJUS en Beaver Creek.",
+  "name": "Beaver Creek Hub · Liam",
+  "short_name": "Beaver Creek",
+  "description": "Calendario mensual y semanal de turnos, Catálogo y Comparador KJUS, Stock Vail y Sales & Servicios VIP.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
