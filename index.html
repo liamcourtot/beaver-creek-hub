@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Beaver Creek Hub · Liam (Winter 26/27)</title>
-  <meta name="description" content="Calendario mensual y semanal por hora (Park Hyatt, KJUS, Blue Moose), avisos 1 día antes, catálogo y comparador multi-categoría KJUS, stock rápido Vail y guía de servicios VIP." />
+  <meta name="description" content="Dashboard semanal, Fichador Check-In/Break/Check-Out para KJUS y Park Hyatt, base de capturas y tips, contador de cobro de los jueves, calendario visual y asistente KJUS." />
   <meta name="theme-color" content="#F2EEE6" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#172118" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,11 +18,11 @@
 </head>
 <body>
   <!--
-  THESIS: Un sistema personal de temporada alpina para Beaver Creek con calendario visual mensual y semanal por hora (mostrando con claridad el cambio desde el 6 de enero), comparador universal KJUS, consulta instantánea de talles/stock Vail y hospitalidad de lujo mundial.
-  OWN-WORLD: Papel cálido (#F2EEE6 / #F8F6F1) y Black Emerald (#172118) con acento borgoña (#411112) en papel y latón (#B08A50) en oscuro, grano sutil, tipografía DM Sans + DM Mono, divisores de 1px y controles píldora (999px), con emblema propio de montaña.
-  STORY: Liam abre su calendario real en formato mensual o grilla semanal de 06:00 a 22:30 para ver tanto la etapa hasta el 5 de enero como su mes completo desde el 6 de enero, compara camperas, pantalones, midlayers o golf, chequea talles rápido con sincro gratuita de GitHub y aplica servicios VIP de nivel mundial en KJUS.
-  FIRST VIEWPORT: Barra superior con hora de Colorado, próximo turno, acceso rápido a búsqueda de stock, QR iPhone y descarga .ics (-1 día), seguida del conmutador Hasta 5 Ene / Desde 6 Ene sincronizado en vivo con el calendario visual mensual y semanal.
-  FORM: Aplicación operativa editorial de 4 destinos en riel lateral de escritorio y barra inferior de 4 pestañas en iPhone.
+  THESIS: Un centro operativo personal mobile-first para la temporada de Liam en Beaver Creek: combina un dashboard semanal general, un reloj fichador casero (Check-In / Break-In / Break-Out / Check-Out) con respaldo fotográfico IndexedDB para cuando cae el sistema en Hyatt o KJUS, calculadora de cobro de los jueves y tips de compañeros, calendario visual completo y puesto de ventas KJUS.
+  OWN-WORLD: Papel cálido (#F2EEE6 / #F8F6F1) y Black Emerald (#172118) con acento borgoña (#411112) en papel y latón (#B08A50) en oscuro, grano sutil, DM Sans + DM Mono, filetes de 1px y controles píldora adaptados a pulgar en iPhone (inputs de 16px sin auto-zoom y tiras deslizables).
+  STORY: Liam abre la app en su iPhone, ve el panorama general de su semana (fichadas reales vs agenda, pago del jueves en KJUS y tips que le deben compañeros en Hyatt), ficha entrada/breaks/salida o carga sus días anteriores con capturas adjuntas, revisa su calendario pre y post 6 de enero, consulta talles/stock Vail y entrena ventas de lujo.
+  FIRST VIEWPORT: Barra superior compacta con reloj de Colorado y estado de turno en vivo, seguida del Dashboard Semanal con Fichador Rápido de 1 toque, 4 tarjetas KPI (Horas Semana, Pago Jueves KJUS, Hyatt + Tips Pendientes, Total General) y tira semanal interactiva Dom–Sáb adaptada al celular.
+  FORM: Aplicación operativa mobile-first con barra inferior nativa de 5 pestañas en iPhone y riel lateral en escritorio.
   FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
   -->
   <div class="app-shell">
@@ -37,17 +37,21 @@
       </div>
 
       <nav class="rail-nav">
-        <button type="button" class="rail-btn" data-nav="schedule" aria-current="page">
+        <button type="button" class="rail-btn" data-nav="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Dashboard Semanal</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="tracker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Fichador, Horas &amp; Tips</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="schedule">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
           <span>Calendario &amp; Turnos</span>
         </button>
-        <button type="button" class="rail-btn" data-nav="catalog">
+        <button type="button" class="rail-btn" data-nav="kjus">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-          <span>Catálogo KJUS</span>
-        </button>
-        <button type="button" class="rail-btn" data-nav="stock">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span>Stock Rápido &amp; Vail</span>
+          <span>KJUS · Stock &amp; Catálogo</span>
         </button>
         <button type="button" class="rail-btn" data-nav="sales">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -61,10 +65,10 @@
           <span>iPhone &amp; Nube</span>
         </button>
         <button type="button" class="btn btn-sm" id="btn-export-json">
-          <span>Exportar JSON</span>
+          <span>Exportar Respaldo (con fotos)</span>
         </button>
         <label class="btn btn-sm" style="cursor:pointer;">
-          <span>Importar JSON</span>
+          <span>Importar Respaldo</span>
           <input type="file" id="input-import-json" accept="application/json" class="hidden" />
         </label>
       </div>
@@ -74,56 +78,59 @@
     <main class="workspace">
       <header class="top-bar">
         <div class="clock-cluster">
-          <span class="live-dot" aria-hidden="true"></span>
+          <span class="live-dot" id="top-live-dot" aria-hidden="true"></span>
           <span class="clock-time tabular" id="mt-clock">CO --:--</span>
-          <span class="next-shift-pill tabular" id="next-shift-banner">Calculando próximo turno...</span>
+          <button type="button" class="next-shift-pill tabular" id="next-shift-banner" title="Tocá para ir al Fichador / Agenda">Cargando...</button>
         </div>
         <div class="top-actions">
-          <button type="button" class="btn btn-sm" id="btn-jump-quick-stock" title="Ver rápido talles y stock de una prenda">
+          <button type="button" class="btn btn-sm hide-mobile" id="btn-jump-quick-stock">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Buscar talle</span>
           </button>
-          <button type="button" class="btn btn-sm" id="btn-theme-toggle" title="Cambiar entre Papel y Noche">
+          <button type="button" class="btn btn-sm" id="btn-theme-toggle" title="Cambiar Papel / Noche">
             <span id="theme-label">Noche</span>
           </button>
-          <button type="button" class="btn btn-sm" id="btn-toggle-iphone-sync">
+          <button type="button" class="btn btn-sm" id="btn-toggle-iphone-sync" title="QR iPhone y Respaldo">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
-            <span>iPhone</span>
+            <span class="hide-mobile">iPhone</span>
           </button>
-          <button type="button" class="btn btn-sm btn-primary" id="btn-download-ics">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-download-ics" title="Descargar alarmas 1 día antes (.ics)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span>Avisos (-1 día)</span>
+            <span class="hide-mobile">Avisos (-1d)</span>
           </button>
         </div>
       </header>
 
       <div class="content-wrap">
-        <!-- PANEL DESPLEGABLE: IPHONE & NUBE -->
-        <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:22px;" aria-labelledby="title-sync">
+        <!-- PANEL DESPLEGABLE: IPHONE, RESPALDO CON FOTOS & NUBE -->
+        <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:20px;" aria-labelledby="title-sync">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
-            <h2 class="section-title" id="title-sync" style="margin:0;">Llevarlo en tu iPhone y sincronizar cambios</h2>
+            <h2 class="section-title" id="title-sync" style="margin:0;">App en tu iPhone, Respaldo de Fotos &amp; Nube</h2>
             <button type="button" class="btn btn-sm" id="btn-close-sync">Cerrar</button>
           </div>
           <div class="split-grid" style="margin-top:0;">
-            <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
-              <img src="./images/qr-iphone.svg" width="132" height="132" alt="Código QR para abrir en iPhone" style="border-radius:12px;border:1px solid var(--line);background:#F8F6F1;padding:6px;flex-shrink:0;" />
+            <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+              <img src="./images/qr-iphone.svg" width="124" height="124" alt="Código QR para abrir en iPhone" style="border-radius:12px;border:1px solid var(--line);background:#F8F6F1;padding:6px;flex-shrink:0;" />
               <div style="display:grid;gap:8px;max-width:44ch;">
-                <p><strong>Es una web pública viva:</strong> escaneá el QR con tu iPhone o abrí en Safari:</p>
-                <p class="mono" style="font-size:0.8125rem;word-break:break-all;">https://liamcourtot.github.io/beaver-creek-hub/</p>
-                <p style="font-size:0.84375rem;color:var(--ink-soft);">En Safari tocá <strong>Compartir &rarr; Agregar a inicio</strong>. Para pasar tus horarios editados al iPhone sin crear cuentas, copiá tu link sincronizado:</p>
+                <p><strong>En tu iPhone:</strong> abrí Safari con el QR, tocá <strong>Compartir &rarr; Agregar a inicio</strong> y te queda como app completa.</p>
+                <p style="font-size:0.8125rem;color:var(--ink-soft);">Tus fichadas y capturas se guardan en la base local de tu teléfono (IndexedDB). Podés pasar tus datos con link, bajar respaldo completo con fotos o sincronizar por Gist:</p>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <button type="button" class="btn btn-sm btn-primary" id="btn-copy-sync-url">Copiar link con mis datos</button>
-                  <a class="btn btn-sm" href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener">Importar .ics en Google Calendar</a>
+                  <button type="button" class="btn btn-sm" id="btn-export-json-mobile">Descargar respaldo (.json + fotos)</button>
+                  <label class="btn btn-sm" style="cursor:pointer;">
+                    <span>Restaurar respaldo</span>
+                    <input type="file" id="input-import-json-mobile" accept="application/json" class="hidden" />
+                  </label>
                 </div>
               </div>
             </div>
 
             <div class="paper-block" style="display:grid;gap:10px;">
-              <strong>Sincronización en la nube (opcional · GitHub Gist privado)</strong>
-              <p style="font-size:0.8125rem;color:var(--ink-soft);">Para compartir cambios entre la PC de KJUS, tu Mac y tu iPhone con un clic, pegá un GitHub Personal Token (permiso <code>gist</code>).</p>
+              <strong>Sincronización en la nube (GitHub Gist privado)</strong>
+              <p style="font-size:0.8125rem;color:var(--ink-soft);">Pegá un GitHub Personal Token (permiso <code>gist</code>) para subir y traer todas tus horas fichadas, tips y agenda entre iPhone y Mac.</p>
               <div class="form-grid">
                 <div>
-                  <label class="field-label" for="gist-token">GitHub Token (guardado solo en tu navegador)</label>
+                  <label class="field-label" for="gist-token">GitHub Token</label>
                   <input class="input" id="gist-token" type="password" placeholder="ghp_..." autocomplete="off" />
                 </div>
                 <div>
@@ -139,12 +146,272 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 1: CALENDARIO MENSUAL & SEMANAL DETALLADO ==================== -->
-        <section id="view-schedule" aria-labelledby="title-schedule">
+        <!-- ==================== TAB 1: DASHBOARD GENERAL DE LA SEMANA (INICIO) ==================== -->
+        <section id="view-dashboard" aria-labelledby="title-dashboard">
           <div class="page-header">
             <div>
-              <h1 class="page-title" id="title-schedule">Calendario &amp; Paycheck · Beaver Creek</h1>
-              <p class="page-desc">Visualizá cómo queda tu <strong>mes entero</strong> y tu <strong>semana hora por hora</strong> antes del 5 de enero (con Blue Moose) y <strong>desde el 6 de enero</strong> (solo Park Hyatt + KJUS).</p>
+              <h1 class="page-title" id="title-dashboard">Panorama Semanal · Beaver Creek</h1>
+              <p class="page-desc">Resumen en vivo de tus horas fichadas, cuánto te corresponde cobrar el <strong>jueves en KJUS</strong>, tus <strong>tips de Park Hyatt</strong> y tu agenda día por día.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" data-open-backfill="kjus">+ Cargar días anteriores KJUS</button>
+              <button type="button" class="btn btn-sm" data-open-backfill="hyatt">+ Cargar turno / tip Hyatt</button>
+            </div>
+          </div>
+
+          <!-- HERO FICHADOR EN VIVO DE BOLSILLO -->
+          <div id="dash-live-punch-box"></div>
+
+          <!-- 4 TARJETAS KPI DE LA SEMANA -->
+          <div class="kpi-grid" id="dash-kpi-grid"></div>
+
+          <!-- NAVEGADOR DE SEMANA ADAPTADO 100% A CELULAR -->
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-dash-prev-wk">&larr;</button>
+              <strong id="dash-week-label" style="font-size:0.96875rem;">Esta Semana</strong>
+              <button type="button" class="btn btn-sm" id="btn-dash-next-wk">&rarr;</button>
+              <button type="button" class="btn btn-sm" id="btn-dash-today-wk">Hoy</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-dash-go-jan6">Ver rutina desde 6 Ene &rarr;</button>
+            </div>
+          </div>
+
+          <!-- Tira táctil de 7 días para celular -->
+          <div class="mobile-week-strip" id="dash-week-strip"></div>
+
+          <!-- Lista combinada Agenda + Horas Reales Fichadas de la Semana -->
+          <div class="dash-week-list" id="dash-week-cards"></div>
+
+          <!-- Accesos rápidos inferiores para celular -->
+          <div class="paper-block" style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:0.84375rem;color:var(--ink-soft);"><strong>Atajos rápidos en tienda y hotel:</strong></span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-sm" id="btn-dash-quick-size">Buscar talle KJUS / Vail</button>
+              <button type="button" class="btn btn-sm" id="btn-dash-payroll-export">Copiar planilla horas KJUS (EN)</button>
+              <button type="button" class="btn btn-sm" id="btn-dash-dl-ics">Bajar alarmas -1 día (.ics)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: FICHADOR CASERO, DÍAS ANTERIORES, TIPS HYATT & COBRO JUEVES ==================== -->
+        <section id="view-tracker" class="hidden" aria-labelledby="title-tracker">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-tracker">Contador de Horas, Tips &amp; Capturas</h1>
+              <p class="page-desc">Check-In, Break-In, Break-Out y Check-Out para cuando no anda el sistema en <strong>KJUS</strong> o <strong>Park Hyatt</strong>, carga de días anteriores, control de tips de compañeros con capturas y liquidación de los jueves.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Sección del contador de horas">
+              <button type="button" class="seg-btn" data-trk-view="clock" aria-pressed="true">Fichar &amp; Cargar Días</button>
+              <button type="button" class="seg-btn" data-trk-view="payday" aria-pressed="false">Pago Jueves &amp; Liquidación</button>
+              <button type="button" class="seg-btn" data-trk-view="history" aria-pressed="false">Base de Registros &amp; Fotos</button>
+            </div>
+          </div>
+
+          <!-- SUB-VISTA A: RELOJ EN VIVO + CARGAR DÍAS ANTERIORES + CALCULADORA TIPS HYATT -->
+          <div id="trk-subview-clock">
+            <div id="tracker-live-punch-box"></div>
+
+            <div class="split-grid" style="margin-top:0;">
+              <!-- FORMULARIO CARGAR DÍAS ANTERIORES / TURNO MANUAL + CAPTURAS -->
+              <div class="surface surface-pad" id="backfill-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                  <h2 class="section-title" id="bf-form-title" style="margin:0;">Cargar horas (día anterior o turno manual)</h2>
+                  <button type="button" class="btn btn-sm hidden" id="btn-bf-cancel-edit">Cancelar edición</button>
+                </div>
+
+                <div class="form-grid">
+                  <div>
+                    <label class="field-label" for="bf-job">Trabajo</label>
+                    <select class="select" id="bf-job">
+                      <option value="kjus" selected>KJUS · Boutique ($26/h · paga Jueves)</option>
+                      <option value="hyatt">Park Hyatt · IRD ($17/h + Tips)</option>
+                      <option value="moose">Blue Moose Pizza ($16/h + Tips)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-date">Fecha del turno</label>
+                    <input class="input mono" id="bf-date" type="date" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-sys-status">Estado en el sistema oficial</label>
+                    <select class="select" id="bf-sys-status">
+                      <option value="pending_system" selected>Falta en sistema / Sistema caído</option>
+                      <option value="in_system">Ya cargado en sistema oficial</option>
+                      <option value="paid">Ya cobrado ✓</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top:11px;">
+                  <div>
+                    <label class="field-label" for="bf-in">Check-In (Entrada)</label>
+                    <input class="input mono" id="bf-in" type="time" value="09:45" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-out">Check-Out (Salida)</label>
+                    <input class="input mono" id="bf-out" type="time" value="19:00" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-break-in">Break-In (opcional)</label>
+                    <input class="input mono" id="bf-break-in" type="time" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-break-out">Break-Out (opcional)</label>
+                    <input class="input mono" id="bf-break-out" type="time" />
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top:11px;">
+                  <div>
+                    <label class="field-label" for="bf-break-mins">Minutos de break sin pago</label>
+                    <input class="input mono" id="bf-break-mins" type="number" min="0" step="5" value="0" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-direct-hours">O horas netas directas (opcional)</label>
+                    <input class="input mono" id="bf-direct-hours" type="number" min="0" step="0.25" placeholder=" Auto por Check-In/Out" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-rate">Tarifa $/hora de este turno</label>
+                    <input class="input mono" id="bf-rate" type="number" min="0" step="0.5" value="26" />
+                  </div>
+                </div>
+
+                <!-- BLOQUE TIPS & COMPAÑEROS (ESPECIAL PARK HYATT / MOOSE) -->
+                <div class="paper-block" style="margin-top:13px;" id="bf-tips-panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.875rem;">Control de Tips &amp; Reparto con Compañeros (Park Hyatt / IRD)</strong>
+                    <span class="mono" style="font-size:0.75rem;color:var(--accent);" id="bf-live-preview">$0.00</span>
+                  </div>
+                  <div class="form-grid">
+                    <div>
+                      <label class="field-label" for="bf-tips-exp">Tips que deberían tocarme ($)</label>
+                      <input class="input mono" id="bf-tips-exp" type="number" min="0" step="1" value="0" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="bf-tips-rec">Tips que ya recibí ($)</label>
+                      <input class="input mono" id="bf-tips-rec" type="number" min="0" step="1" value="0" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="bf-coworker">Compañero/a que debe pasar tips</label>
+                      <input class="input" id="bf-coworker" type="text" placeholder="Ej: Sarah / Pool IRD mañana" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top:11px;">
+                  <div>
+                    <label class="field-label" for="bf-note">Nota / Detalle (ej. falla sistema, mesas, nro orden)</label>
+                    <input class="input" id="bf-note" type="text" placeholder="Ej: Sistema fichada caído · avisé a manager" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="bf-photos">Adjuntar captura o foto comprobante</label>
+                    <input class="input" id="bf-photos" type="file" accept="image/*" multiple style="padding-top:8px;" />
+                  </div>
+                </div>
+
+                <div class="proof-strip" id="bf-pending-thumbs"></div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+                  <button type="button" class="btn btn-primary" id="btn-save-timelog">Guardar en mi base de horas</button>
+                  <button type="button" class="btn btn-sm" id="btn-save-and-prevday">Guardar y pasar al día anterior (-1d)</button>
+                </div>
+              </div>
+
+              <!-- CALCULADORA RÁPIDA DE TIPS IRD HYATT + RESUMEN PENDIENTES -->
+              <div style="display:grid;gap:16px;align-content:start;">
+                <div class="surface surface-pad">
+                  <h2 class="section-title" style="margin-top:0;">Calculadora rápida de reparto Tips (Hyatt IRD)</h2>
+                  <p style="font-size:0.84375rem;color:var(--ink-soft);margin-bottom:12px;">
+                    Calculá al segundo cuánto te deberían pasar tus compañeros según el pool total de propinas del turno o tus ventas, y pasalo con 1 clic al registro del día.
+                  </p>
+                  <div class="form-grid">
+                    <div>
+                      <label class="field-label" for="tc-pool">Pool total de tips del turno ($)</label>
+                      <input class="input mono" id="tc-pool" type="number" min="0" step="5" value="240" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="tc-people">Personas / partes en el turno</label>
+                      <input class="input mono" id="tc-people" type="number" min="1" step="0.5" value="3" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="tc-my-pct">% tuyo (100% = parte igual)</label>
+                      <input class="input mono" id="tc-my-pct" type="number" min="10" max="200" step="5" value="100" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="tc-already">Ya me dieron en mano/Zelle ($)</label>
+                      <input class="input mono" id="tc-already" type="number" min="0" step="5" value="0" />
+                    </div>
+                  </div>
+                  <div class="pitch-quote" id="tc-output" style="margin-top:12px;"></div>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-apply-tip-calc" style="margin-top:10px;">Pasar estos números al formulario del turno</button>
+                </div>
+
+                <!-- ÚLTIMAS 5 FICHADAS CARGADAS -->
+                <div class="surface surface-pad">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <h3 style="font-size:1rem;">Últimos turnos registrados</h3>
+                    <button type="button" class="btn btn-sm" data-trk-view="history">Ver todos &rarr;</button>
+                  </div>
+                  <div id="recent-logs-mini"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-VISTA B: CONTADOR DE PAGO DE LOS JUEVES (KJUS) & LIQUIDACIÓN HYATT -->
+          <div id="trk-subview-payday" class="hidden">
+            <div class="paper-block" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                <div>
+                  <label class="field-label" for="pay-cycle-mode">Corte de semana para el pago del Jueves (KJUS)</label>
+                  <select class="select" id="pay-cycle-mode" style="height:36px;">
+                    <option value="mon-sun" selected>Lunes a Domingo (se paga el Jueves sig.)</option>
+                    <option value="sun-sat">Domingo a Sábado (se paga el Jueves sig.)</option>
+                    <option value="thu-wed">Jueves a Miércoles (cierra Mié · paga Jue)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="tax-est-pct">Descuento impuestos est. (0% = Bruto exacto)</label>
+                  <select class="select mono" id="tax-est-pct" style="height:36px;">
+                    <option value="0" selected>0% · Ver Bruto exacto (Paystub)</option>
+                    <option value="14">~14% · Neto estimado en bolsillo</option>
+                    <option value="18">~18% · Neto estimado conservador</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-copy-kjus-payroll">Copiar reporte KJUS en inglés (Payroll)</button>
+                <button type="button" class="btn btn-sm" id="btn-copy-hyatt-payroll">Copiar reporte Hyatt + Tips (HR)</button>
+              </div>
+            </div>
+
+            <div id="payday-summary-panels"></div>
+          </div>
+
+          <!-- SUB-VISTA C: HISTORIAL COMPLETO DE HORAS, TIPS & GALERÍA DE CAPTURAS -->
+          <div id="trk-subview-history" class="hidden">
+            <div class="filter-bar">
+              <button type="button" class="chip" data-log-filter="all" aria-pressed="true">Todos los registros</button>
+              <button type="button" class="chip" data-log-filter="kjus" aria-pressed="false">Solo KJUS</button>
+              <button type="button" class="chip" data-log-filter="hyatt" aria-pressed="false">Solo Park Hyatt</button>
+              <button type="button" class="chip" data-log-filter="pending_system" aria-pressed="false">Falta pasar al sistema</button>
+              <button type="button" class="chip" data-log-filter="tips_owed" aria-pressed="false">Me deben pasar Tips</button>
+              <button type="button" class="chip" data-log-filter="with_photo" aria-pressed="false">Con captura/foto</button>
+            </div>
+            <div class="surface surface-pad">
+              <div id="full-history-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: CALENDARIO VISUAL MENSUAL & SEMANAL ==================== -->
+        <section id="view-schedule" class="hidden" aria-labelledby="title-schedule">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="title-schedule">Calendario &amp; Plan de Turnos</h1>
+              <p class="page-desc">Mirá tu mes completo adaptado a celular o escritorio y tu semana hora por hora antes del 5 de enero y <strong>desde el 6 de enero</strong> (sin Blue Moose).</p>
             </div>
             <div class="segmented" role="group" aria-label="Etapa de temporada">
               <button type="button" class="seg-btn" data-phase="phase1" aria-pressed="true">Hasta 5 Ene (con Moose)</button>
@@ -152,20 +419,18 @@
             </div>
           </div>
 
-          <!-- Tira contable de la etapa seleccionada -->
           <div class="ledger-strip tabular" id="schedule-ledger"></div>
 
-          <!-- Conmutador principal de formato de Calendario -->
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
             <div class="segmented" role="group" aria-label="Formato de calendario">
               <button type="button" class="seg-btn" data-sched-view="month" aria-pressed="true">Calendario del Mes</button>
-              <button type="button" class="seg-btn" data-sched-view="weekgrid" aria-pressed="false">Semana por Hora (06:00–22:00)</button>
-              <button type="button" class="seg-btn" data-sched-view="options" aria-pressed="false">6 Opciones &amp; Editar Lista</button>
+              <button type="button" class="seg-btn" data-sched-view="weekgrid" aria-pressed="false">Semana por Hora</button>
+              <button type="button" class="seg-btn" data-sched-view="options" aria-pressed="false">6 Opciones &amp; Editar</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;color:var(--ink-soft);cursor:pointer;">
                 <input type="checkbox" id="chk-day-before" checked />
-                <span>Aviso 1 día antes (24 h)</span>
+                <span>Aviso -1 día (24h)</span>
               </label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;color:var(--ink-soft);cursor:pointer;">
                 <input type="checkbox" id="chk-hyatt-break" />
@@ -175,73 +440,70 @@
             </div>
           </div>
 
-          <!-- Editor rápido flotante inline cuando toca un turno en Semana o Lista -->
-          <div class="paper-block hidden" id="shift-editor" style="margin-bottom:16px;"></div>
+          <div class="paper-block hidden" id="shift-editor" style="margin-bottom:14px;"></div>
 
-          <!-- ===== SUB-VISTA 1: CALENDARIO MENSUAL DETALLADO (DIC / ENE / FEB) ===== -->
+          <!-- Calendario Mensual (Compacto sin scroll lateral en Celular + Detallado en Escritorio) -->
           <div id="sched-subview-month" class="surface">
             <div class="cal-toolbar">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;">
                 <div class="segmented" role="group" aria-label="Mes a visualizar">
-                  <button type="button" class="seg-btn" data-cal-month="season" aria-pressed="true">27 Dic – 30 Ene (5 sem)</button>
-                  <button type="button" class="seg-btn" data-cal-month="jan-post" aria-pressed="false">Desde 6 Ene (Mes sin Moose)</button>
+                  <button type="button" class="seg-btn" data-cal-month="season" aria-pressed="true">27 Dic – 30 Ene</button>
+                  <button type="button" class="seg-btn" data-cal-month="jan-post" aria-pressed="false">Desde 6 Ene (Sin Moose)</button>
                   <button type="button" class="seg-btn" data-cal-month="feb" aria-pressed="false">Febrero 2027</button>
                 </div>
-                <span class="mono" style="font-size:0.78125rem;color:var(--ink-soft);" id="month-totals-pill"></span>
+                <span class="mono" style="font-size:0.75rem;color:var(--ink-soft);" id="month-totals-pill"></span>
               </div>
               <div class="cal-legend">
-                <span class="legend-item"><span class="legend-swatch swatch-hyatt"></span>Park Hyatt</span>
+                <span class="legend-item"><span class="legend-swatch swatch-hyatt"></span>Hyatt</span>
                 <span class="legend-item"><span class="legend-swatch swatch-kjus"></span>KJUS</span>
-                <span class="legend-item"><span class="legend-swatch swatch-moose"></span>Blue Moose (&le;5/1)</span>
-                <span class="legend-item"><span class="legend-swatch swatch-julia"></span>Julia / Libre</span>
+                <span class="legend-item"><span class="legend-swatch swatch-moose"></span>Moose</span>
+                <span class="legend-item"><span class="legend-swatch swatch-julia"></span>Julia</span>
               </div>
             </div>
 
-            <!-- Inspector detallado del día tocado en el calendario -->
+            <!-- Grilla compacta nativa para celular (7 columnas que entran en 390px) -->
+            <div class="mobile-month-grid" id="mobile-month-box"></div>
+
+            <!-- Inspector detallado del día seleccionado -->
             <div class="day-inspector" id="month-day-inspector"></div>
 
-            <!-- Grilla mensual 7 columnas con tarjetas detalladas -->
-            <div class="cal-scroll-box" id="month-calendar-box"></div>
+            <!-- Grilla amplia editorial para escritorio -->
+            <div class="desktop-month-wrap cal-scroll-box" id="month-calendar-box"></div>
           </div>
 
-          <!-- ===== SUB-VISTA 2: CALENDARIO SEMANAL EN GRILLA HORARIA (06:00 A 22:00) ===== -->
+          <!-- Semana por Hora (06:00 a 22:00) -->
           <div id="sched-subview-weekgrid" class="surface hidden">
             <div class="cal-toolbar">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                <button type="button" class="btn btn-sm" id="btn-prev-week">&larr; Sem. ant.</button>
-                <strong id="weekgrid-title" style="font-size:0.9375rem;">Semana</strong>
-                <button type="button" class="btn btn-sm" id="btn-next-week">Sem. sig. &rarr;</button>
-                <button type="button" class="btn btn-sm" id="btn-jump-w-p1">Ver sem. Hasta 5 Ene</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-jump-w-p2">Ver sem. Desde 6 Ene</button>
+                <button type="button" class="btn btn-sm" id="btn-prev-week">&larr;</button>
+                <strong id="weekgrid-title" style="font-size:0.90625rem;">Semana</strong>
+                <button type="button" class="btn btn-sm" id="btn-next-week">&rarr;</button>
+                <button type="button" class="btn btn-sm" id="btn-jump-w-p1">Hasta 5 Ene</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-jump-w-p2">Desde 6 Ene</button>
               </div>
-              <span class="mono" style="font-size:0.78125rem;color:var(--ink-soft);" id="weekgrid-summary"></span>
+              <span class="mono" style="font-size:0.75rem;color:var(--ink-soft);" id="weekgrid-summary"></span>
             </div>
-            <p style="padding:10px 16px;font-size:0.8125rem;color:var(--muted);border-bottom:1px solid var(--line);">
-              Tocá cualquier bloque de color en la grilla para cambiar horario, trabajo o eliminarlo, o usá <code>+</code> arriba de cada día para sumar un turno.
-            </p>
             <div class="cal-scroll-box" id="week-timegrid-box"></div>
           </div>
 
-          <!-- ===== SUB-VISTA 3: LAS 6 OPCIONES DE SEMANA + LISTA RÁPIDA EDITABLE ===== -->
+          <!-- 6 Opciones + Lista Editable -->
           <div id="sched-subview-options" class="hidden">
-            <h2 class="section-title" style="margin-top:0;">Elegí o compará las 6 opciones de semana (3 hasta el 5 Ene · 3 desde el 6 Ene)</h2>
             <div class="options-grid" id="all-options-cards"></div>
-
-            <h2 class="section-title">Edición rápida por día (etapa seleccionada arriba)</h2>
+            <h2 class="section-title">Edición rápida por día</h2>
             <div class="hairline-list" id="week-matrix"></div>
           </div>
 
-          <!-- Tarifas, Google Calendar y Telegram -->
+          <!-- Tarifas base & Alarmas -->
           <div class="split-grid">
             <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">Sueldo por hora, tips y alarmas</h2>
+              <h2 class="section-title" style="margin-top:0;">Tarifas base ($/h), tips promedio y alarmas</h2>
               <div class="form-grid tabular">
                 <div>
                   <label class="field-label" for="rate-hyatt">Park Hyatt ($/h)</label>
                   <input class="input mono" id="rate-hyatt" type="number" step="0.5" min="0" />
                 </div>
                 <div>
-                  <label class="field-label" for="tips-hyatt">Tips Hyatt ($/turno)</label>
+                  <label class="field-label" for="tips-hyatt">Tips est. Hyatt ($/turno)</label>
                   <input class="input mono" id="tips-hyatt" type="number" step="5" min="0" />
                 </div>
                 <div>
@@ -253,7 +515,7 @@
                   <input class="input mono" id="rate-moose" type="number" step="0.5" min="0" />
                 </div>
                 <div>
-                  <label class="field-label" for="tips-moose">Tips Moose ($/turno)</label>
+                  <label class="field-label" for="tips-moose">Tips est. Moose ($/turno)</label>
                   <input class="input mono" id="tips-moose" type="number" step="5" min="0" />
                 </div>
                 <div>
@@ -265,14 +527,11 @@
                   </select>
                 </div>
               </div>
-              <p style="margin-top:14px;font-size:0.84375rem;color:var(--ink-soft);" id="phase-insight-note"></p>
+              <p style="margin-top:12px;font-size:0.8125rem;color:var(--ink-soft);" id="phase-insight-note"></p>
             </div>
 
             <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">Recordatorios Google Calendar, iPhone y Telegram</h2>
-              <p style="font-size:0.84375rem;color:var(--ink-soft);margin-bottom:12px;">
-                Al tocar <strong>Avisos (-1 día)</strong> descargás toda tu temporada con el cambio automático del 6 de enero y <strong>dos notificaciones por turno</strong>: una <strong>24 h antes</strong> y otra <strong>45 min antes</strong>.
-              </p>
+              <h2 class="section-title" style="margin-top:0;">Avisos 1 día antes (iPhone / Google Calendar / Telegram)</h2>
               <div class="form-grid">
                 <div>
                   <label class="field-label" for="tg-token">Telegram Bot Token (opcional)</label>
@@ -284,130 +543,226 @@
                 </div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-dl-ics-2">Descargar .ics (Aviso 1 día antes)</button>
-                <button type="button" class="btn btn-sm" id="btn-send-telegram">Mandar turnos de mañana a Telegram</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-dl-ics-2">Descargar .ics (Aviso -1 día)</button>
+                <button type="button" class="btn btn-sm" id="btn-send-telegram">Mandar mañana a Telegram</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 2: CATÁLOGO KJUS, COMPARADOR UNIVERSAL & TALLES ABAJO ==================== -->
-        <section id="view-catalog" class="hidden" aria-labelledby="title-catalog">
+        <!-- ==================== TAB 4: PUESTO KJUS (STOCK RÁPIDO VAIL + CATÁLOGO & COMPARADOR + TALLES) ==================== -->
+        <section id="view-kjus" class="hidden" aria-labelledby="title-kjus">
           <div class="page-header">
             <div>
-              <h1 class="page-title" id="title-catalog">Catálogo KJUS &amp; Comparador Multi-Prenda</h1>
-              <p class="page-desc">24 prendas con foto oficial, SKUs y pitch con audio en inglés. Compará camperas, <strong>pantalones &amp; bibs</strong>, <strong>midlayers</strong>, <strong>mujer</strong> o <strong>golf</strong>, o armá cualquier comparación libre.</p>
+              <h1 class="page-title" id="title-kjus">KJUS Beaver Creek &amp; Stock Vail</h1>
+              <p class="page-desc">Consulta rápida de talles y pedidos a Vail Lionshead (sincronizado gratis en GitHub cada mañana), catálogo de 24 prendas con foto, comparador multi-prenda y guía de talles.</p>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" id="btn-open-custom-compare">Armar comparación libre</button>
-              <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-new-prod">+ Agregar prenda</button>
-            </div>
-          </div>
-
-          <!-- Barra de comparadores instantáneos (no solo camperas) -->
-          <div class="paper-block" style="margin-bottom:18px;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-              <strong style="font-size:0.90625rem;">Comparadores rápidos por categoría (1 clic):</strong>
-              <a href="#size-guide-collapsible" class="mono" style="font-size:0.75rem;color:var(--accent);">Ir abajo a Guía de Talles (36 Reg &rarr; EU 52) &darr;</a>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;" id="compare-presets-bar"></div>
-          </div>
-
-          <!-- Formulario agregar prenda -->
-          <div class="surface surface-pad hidden" id="new-prod-drawer" style="margin-bottom:20px;">
-            <h2 class="section-title" style="margin-top:0;">Sumar prenda al catálogo</h2>
-            <div class="form-grid">
-              <div>
-                <label class="field-label" for="np-name">Nombre</label>
-                <input class="input" id="np-name" type="text" placeholder="Ej: Men's Freelite Jacket" />
-              </div>
-              <div>
-                <label class="field-label" for="np-sku">SKU / Código</label>
-                <input class="input mono" id="np-sku" type="text" placeholder="K01..." />
-              </div>
-              <div>
-                <label class="field-label" for="np-cat">Categoría</label>
-                <select class="select" id="np-cat">
-                  <option value="men-ski">Hombre Ski</option>
-                  <option value="women-ski">Mujer Ski</option>
-                  <option value="midlayers-pants">Pantalones &amp; Capas</option>
-                  <option value="golf">Golf</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="np-price">Precio USD</label>
-                <input class="input mono" id="np-price" type="number" placeholder="1299" />
-              </div>
-              <div>
-                <label class="field-label" for="np-warmth">Abrigo (1–5)</label>
-                <select class="select" id="np-warmth">
-                  <option value="1">1 · Shell 3L</option>
-                  <option value="2">2 · Liviano</option>
-                  <option value="3" selected>3 · Medio versátil</option>
-                  <option value="4">4 · Alto</option>
-                  <option value="5">5 · Máximo (Pluma/Aerogel)</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="np-img">URL Foto (opcional)</label>
-                <input class="input" id="np-img" type="url" placeholder="https://..." />
-              </div>
-            </div>
-            <div class="form-grid" style="margin-top:10px;">
-              <div>
-                <label class="field-label" for="np-ins">Aislamiento / Membrana</label>
-                <input class="input" id="np-ins" type="text" placeholder="Dermizax EV + Graphene..." />
-              </div>
-              <div>
-                <label class="field-label" for="np-diff">Diferencia clave (ES)</label>
-                <input class="input" id="np-diff" type="text" placeholder="Qué la distingue..." />
-              </div>
-              <div>
-                <label class="field-label" for="np-pitch">Pitch corto (EN)</label>
-                <input class="input" id="np-pitch" type="text" placeholder="Four-way stretch across every layer..." />
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:14px;">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-save-new-prod">Guardar prenda</button>
-              <button type="button" class="btn btn-sm" id="btn-cancel-new-prod">Cancelar</button>
+            <div class="segmented" role="group" aria-label="Modo KJUS">
+              <button type="button" class="seg-btn" data-kjus-mode="stock" aria-pressed="true">Stock Rápido &amp; Vail</button>
+              <button type="button" class="seg-btn" data-kjus-mode="catalog" aria-pressed="false">Catálogo &amp; Comparador (24)</button>
             </div>
           </div>
 
-          <!-- Comparador Universal con selectores para elegir cualquier prenda -->
-          <div class="surface compare-drawer hidden" id="compare-container"></div>
+          <!-- MODO KJUS 1: STOCK RÁPIDO & COLA DE PEDIDOS A VAIL -->
+          <div id="kjus-subview-stock">
+            <div class="surface surface-pad" style="margin-bottom:18px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                <h2 class="section-title" style="margin:0;">Acceso rápido: ver talles y colores de una prenda</h2>
+                <span class="tag tag-green" id="live-sync-stamp">GitHub Sync Gratis · 08:00 AM</span>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="quick-stock-search">Buscar por nombre o SKU</label>
+                  <input class="input" id="quick-stock-search" type="search" placeholder="Ej: Capture, Formula Pant, Bib, K01134..." />
+                </div>
+                <div>
+                  <label class="field-label" for="quick-stock-select">O elegí la prenda directo</label>
+                  <select class="select" id="quick-stock-select"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="quick-size-filter">Filtrar por talle buscado</label>
+                  <select class="select mono" id="quick-size-filter">
+                    <option value="all" selected>Todos los talles</option>
+                    <option value="48">EU 48 (Hombre S / 32")</option>
+                    <option value="50">EU 50 (Hombre M / 34")</option>
+                    <option value="52">EU 52 (Hombre L / 36" Reg)</option>
+                    <option value="54">EU 54 (Hombre XL / 38")</option>
+                    <option value="56">EU 56 (Hombre XXL / 40")</option>
+                    <option value="36">EU 36 (Mujer S / US 4–6)</option>
+                    <option value="38">EU 38 (Mujer M / US 8)</option>
+                    <option value="40">EU 40 (Mujer L / US 10)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="quick-lookup-result"></div>
+            </div>
 
-          <div class="filter-bar">
-            <input class="input" id="catalog-search" type="search" placeholder="Buscar modelo, SKU, pantalón, midlayer, Loro Piana, golf..." style="max-width:320px;" />
-            <button type="button" class="chip" data-cat="spotlight5" aria-pressed="true">Las 5 Clave Hombre</button>
-            <button type="button" class="chip" data-cat="all" aria-pressed="false">Todas (24)</button>
-            <button type="button" class="chip" data-cat="men-ski" aria-pressed="false">Hombre Ski</button>
-            <button type="button" class="chip" data-cat="women-ski" aria-pressed="false">Mujer Ski</button>
-            <button type="button" class="chip" data-cat="midlayers-pants" aria-pressed="false">Pantalones &amp; Capas</button>
-            <button type="button" class="chip" data-cat="golf" aria-pressed="false">Golf</button>
+            <div class="surface surface-pad" style="margin-bottom:18px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+                <h2 class="section-title" style="margin:0;">Lista para pedir / reservar en Vail Lionshead</h2>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail · (970) 476-7633</a>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-copy-vail-batch">Copiar pedido en inglés</button>
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div>
+                  <label class="field-label" for="vq-prod">Prenda que falta en BC</label>
+                  <select class="select" id="vq-prod"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="vq-size">Talle &amp; Largo</label>
+                  <select class="select mono" id="vq-size">
+                    <option value="48 Reg (S)">48 Reg (S)</option>
+                    <option value="50 Reg (M)">50 Reg (M)</option>
+                    <option value="52 Reg (L · 36 Reg)" selected>52 Reg (L · 36 Reg)</option>
+                    <option value="52 Short">52 Short</option>
+                    <option value="52 Long">52 Long</option>
+                    <option value="54 Reg (XL)">54 Reg (XL)</option>
+                    <option value="56 Reg (XXL)">56 Reg (XXL)</option>
+                    <option value="36 Reg (Women S)">36 Reg (Women S)</option>
+                    <option value="38 Reg (Women M)">38 Reg (Women M)</option>
+                    <option value="40 Reg (Women L)">40 Reg (Women L)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="vq-color">Color visto en kjus.com</label>
+                  <input class="input" id="vq-color" type="text" placeholder="Ej: Malt / Kjus Navy" />
+                </div>
+                <div>
+                  <label class="field-label" for="vq-guest">Guest / Motivo</label>
+                  <input class="input" id="vq-guest" type="text" placeholder="Ej: Hold for John" />
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-add-vail-queue">+ Sumar a pedidos Vail</button>
+                <a class="btn btn-sm" id="btn-open-selected-kjus" href="https://www.kjus.com/us/en/" target="_blank" rel="noopener">Verificar SKU en kjus.com &nearr;</a>
+              </div>
+              <div class="hairline-list" id="vail-queue-list"></div>
+            </div>
+
+            <details class="paper-block" style="margin-bottom:18px;">
+              <summary style="cursor:pointer;font-weight:600;font-size:0.875rem;">
+                ¿Cómo hace GitHub la sincronización diaria gratis? (Tocar para ver)
+              </summary>
+              <p style="margin-top:8px;font-size:0.84375rem;color:var(--ink-soft);">
+                GitHub Actions ejecuta automáticamente <code>scripts/sync-kjus-stock.mjs</code> todas las mañanas a las 08:00 AM de Colorado con costo <strong>$0</strong> (minutos gratuitos ilimitados en repositorios públicos de GitHub Pages), actualizando colores y talles en <code>kjus-live-stock.json</code> sin que tu compu esté encendida.
+              </p>
+            </details>
+
+            <h2 class="section-title" style="margin-top:0;">Mapa rápido de las 24 prendas</h2>
+            <div class="hairline-list" id="stock-matrix-list"></div>
           </div>
 
-          <div class="hairline-list" id="catalog-list"></div>
+          <!-- MODO KJUS 2: CATÁLOGO FOTOGRÁFICO, COMPARADOR MULTI-PRENDA & GUÍA DE TALLES ABAJO -->
+          <div id="kjus-subview-catalog" class="hidden">
+            <div class="paper-block" style="margin-bottom:16px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                <strong style="font-size:0.875rem;">Comparar por categoría (camperas, pantalones, midlayers, mujer, golf):</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" id="btn-open-custom-compare">Comparación libre</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-new-prod">+ Agregar prenda</button>
+                </div>
+              </div>
+              <div class="filter-bar" style="margin-bottom:0;" id="compare-presets-bar"></div>
+            </div>
 
-          <h2 class="section-title">Diccionario Técnico KJUS en 15 segundos</h2>
-          <div class="hairline-list" id="tech-list"></div>
+            <div class="surface surface-pad hidden" id="new-prod-drawer" style="margin-bottom:18px;">
+              <h2 class="section-title" style="margin-top:0;">Sumar prenda al catálogo</h2>
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="np-name">Nombre</label>
+                  <input class="input" id="np-name" type="text" placeholder="Ej: Men's Freelite Jacket" />
+                </div>
+                <div>
+                  <label class="field-label" for="np-sku">SKU / Código</label>
+                  <input class="input mono" id="np-sku" type="text" placeholder="K01..." />
+                </div>
+                <div>
+                  <label class="field-label" for="np-cat">Categoría</label>
+                  <select class="select" id="np-cat">
+                    <option value="men-ski">Hombre Ski</option>
+                    <option value="women-ski">Mujer Ski</option>
+                    <option value="midlayers-pants">Pantalones &amp; Capas</option>
+                    <option value="golf">Golf</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="np-price">Precio USD</label>
+                  <input class="input mono" id="np-price" type="number" placeholder="1299" />
+                </div>
+                <div>
+                  <label class="field-label" for="np-warmth">Abrigo (1–5)</label>
+                  <select class="select" id="np-warmth">
+                    <option value="1">1 · Shell 3L</option>
+                    <option value="2">2 · Liviano</option>
+                    <option value="3" selected>3 · Medio versátil</option>
+                    <option value="4">4 · Alto</option>
+                    <option value="5">5 · Máximo</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="np-img">URL Foto (opcional)</label>
+                  <input class="input" id="np-img" type="url" placeholder="https://..." />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-top:10px;">
+                <div>
+                  <label class="field-label" for="np-ins">Aislamiento / Membrana</label>
+                  <input class="input" id="np-ins" type="text" placeholder="Dermizax EV + Graphene..." />
+                </div>
+                <div>
+                  <label class="field-label" for="np-diff">Diferencia clave (ES)</label>
+                  <input class="input" id="np-diff" type="text" placeholder="Qué la distingue..." />
+                </div>
+                <div>
+                  <label class="field-label" for="np-pitch">Pitch corto (EN)</label>
+                  <input class="input" id="np-pitch" type="text" placeholder="Four-way stretch across every layer..." />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:14px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-save-new-prod">Guardar prenda</button>
+                <button type="button" class="btn btn-sm" id="btn-cancel-new-prod">Cancelar</button>
+              </div>
+            </div>
 
-          <!-- OPCIÓN DESPLEGABLE ABAJO DEL CATÁLOGO: GUÍA DE TALLES & LARGOS (36 REGULAR, ETC.) -->
+            <div class="surface compare-drawer hidden" id="compare-container"></div>
+
+            <div style="margin-bottom:10px;">
+              <input class="input" id="catalog-search" type="search" placeholder="Buscar modelo, SKU, pantalón, midlayer, Loro Piana, golf..." />
+            </div>
+            <div class="filter-bar">
+              <button type="button" class="chip" data-cat="spotlight5" aria-pressed="true">Las 5 Clave Hombre</button>
+              <button type="button" class="chip" data-cat="all" aria-pressed="false">Todas (24)</button>
+              <button type="button" class="chip" data-cat="men-ski" aria-pressed="false">Hombre Ski</button>
+              <button type="button" class="chip" data-cat="women-ski" aria-pressed="false">Mujer Ski</button>
+              <button type="button" class="chip" data-cat="midlayers-pants" aria-pressed="false">Pantalones &amp; Capas</button>
+              <button type="button" class="chip" data-cat="golf" aria-pressed="false">Golf</button>
+            </div>
+
+            <div class="hairline-list" id="catalog-list"></div>
+
+            <h2 class="section-title">Diccionario Técnico KJUS en 15 segundos</h2>
+            <div class="hairline-list" id="tech-list"></div>
+          </div>
+
+          <!-- OPCIÓN DESPLEGABLE ABAJO DE KJUS: GUÍA DE TALLES & LARGOS (36 REGULAR -> EU 52) -->
           <details class="surface size-guide-details" id="size-guide-collapsible">
             <summary class="size-guide-summary">
               <div>
-                <span>Guía rápida de talles y largos KJUS (EU &harr; US · ej: «36 Regular» &rarr; EU 52)</span>
-                <div style="font-size:0.8125rem;font-weight:400;color:var(--muted);margin-top:2px;">Regla rápida pantalones hombre: Cintura US + 16 = Talle EU (32&rarr;48 · 34&rarr;50 · 36&rarr;52 · 38&rarr;54). Tocá para abrir calculadora y tablas.</div>
+                <span>Guía rápida de talles y largos KJUS (ej: «36 Regular» &rarr; EU 52 Regular)</span>
+                <div style="font-size:0.78125rem;font-weight:400;color:var(--muted);margin-top:2px;">Regla pantalones hombre: Cintura US + 16 = Talle EU (32&rarr;48 · 34&rarr;50 · 36&rarr;52 · 38&rarr;54). Tocar para desplegar.</div>
               </div>
               <span class="tag">Abrir / Cerrar</span>
             </summary>
             <div class="size-guide-body">
-              <div class="form-grid" style="margin:16px 0 14px;">
+              <div class="form-grid" style="margin:14px 0;">
                 <div>
-                  <label class="field-label" for="sz-type">Qué está buscando</label>
+                  <label class="field-label" for="sz-type">Qué busca el cliente</label>
                   <select class="select" id="sz-type">
-                    <option value="men-pant" selected>Pantalón Hombre (por cintura US: 30" a 42")</option>
-                    <option value="men-jacket">Campera / Midlayer Hombre (por saco US o peso)</option>
-                    <option value="women">Mujer Campera o Pantalón (por talle US 2 a 14)</option>
+                    <option value="men-pant" selected>Pantalón Hombre (cintura US 30"–42")</option>
+                    <option value="men-jacket">Campera / Midlayer Hombre (saco US)</option>
+                    <option value="women">Mujer Campera o Pantalón (US 2–14)</option>
                   </select>
                 </div>
                 <div>
@@ -415,199 +770,70 @@
                   <select class="select mono" id="sz-val"></select>
                 </div>
                 <div>
-                  <label class="field-label" for="sz-len">Altura / Largo de pierna</label>
+                  <label class="field-label" for="sz-len">Altura / Largo</label>
                   <select class="select" id="sz-len">
-                    <option value="regular" selected>Regular (Hombre 5'9"–6'0" / Mujer 5'5"–5'8")</option>
-                    <option value="short">Short · Corto (Hombre &lt;5'8" / Mujer &lt;5'4")</option>
-                    <option value="long">Long · Largo (Hombre 6'1"+ / Mujer 5'9"+)</option>
+                    <option value="regular" selected>Regular (H 5'9"–6'0" / M 5'5"–5'8")</option>
+                    <option value="short">Short (H &lt;5'8" / M &lt;5'4")</option>
+                    <option value="long">Long (H 6'1"+ / M 5'9"+)</option>
                   </select>
                 </div>
               </div>
-              <div class="fit-answer" id="sz-calculator-output" style="margin-bottom:18px;"></div>
-
+              <div class="fit-answer" id="sz-calculator-output" style="margin-bottom:16px;"></div>
               <div class="split-grid" style="margin-top:0;">
-                <div>
-                  <h3 style="font-size:0.96875rem;margin-bottom:8px;">Pantalones Hombre (US + 16 = EU)</h3>
-                  <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-pants"></table></div>
-                </div>
-                <div>
-                  <h3 style="font-size:0.96875rem;margin-bottom:8px;">Camperas Hombre (Saco US &harr; EU)</h3>
-                  <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-jackets"></table></div>
-                </div>
+                <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-pants"></table></div>
+                <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-jackets"></table></div>
               </div>
               <div class="split-grid">
-                <div>
-                  <h3 style="font-size:0.96875rem;margin-bottom:8px;">Mujer (US 2–14 &harr; EU 34–44)</h3>
-                  <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-women-all"></table></div>
-                </div>
-                <div class="paper-block">
-                  <h3 style="font-size:0.96875rem;margin-bottom:8px;">Cómo leer Short / Regular / Long en etiqueta</h3>
-                  <div id="inseam-rules-box" style="display:grid;gap:10px;"></div>
-                </div>
+                <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-women-all"></table></div>
+                <div class="paper-block" id="inseam-rules-box" style="display:grid;gap:8px;"></div>
               </div>
             </div>
           </details>
         </section>
 
-        <!-- ==================== TAB 3: ACCESO RÁPIDO A PRENDA/TALLES + STOCK WEB & VAIL ==================== -->
-        <section id="view-stock" class="hidden" aria-labelledby="title-stock">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title" id="title-stock">Consulta Rápida de Talles &amp; Stock Vail</h1>
-              <p class="page-desc">Buscá cualquier prenda o SKU en 2 segundos para ver qué talles y colores están activos hoy, verificar en <code>kjus.com</code> y pedir a Vail Lionshead lo que falte en tu piso.</p>
-            </div>
-            <div class="tag tag-green" id="live-sync-stamp">GitHub Sync · Gratis 08:00 AM</div>
-          </div>
-
-          <!-- 1. BUSCADOR / ACCESO RÁPIDO DE UNA PRENDA Y SUS TALLES -->
-          <div class="surface surface-pad" style="margin-bottom:20px;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-              <h2 class="section-title" style="margin:0;">Acceso rápido: ver talles y colores de una prenda</h2>
-              <span class="mono" style="font-size:0.75rem;color:var(--muted);">Tocá un talle para cambiar: Verde = en BC · Dorado = pedir a Vail</span>
-            </div>
-            <div class="form-grid">
-              <div>
-                <label class="field-label" for="quick-stock-search">Buscar por nombre o SKU</label>
-                <input class="input" id="quick-stock-search" type="search" placeholder="Escribí ej: Capture, Formula Pant, Bib, K01134..." />
-              </div>
-              <div>
-                <label class="field-label" for="quick-stock-select">O elegí la prenda directo</label>
-                <select class="select" id="quick-stock-select"></select>
-              </div>
-              <div>
-                <label class="field-label" for="quick-size-filter">Filtrar mapa por talle buscado</label>
-                <select class="select mono" id="quick-size-filter">
-                  <option value="all" selected>Todos los talles</option>
-                  <option value="48">EU 48 (Hombre S / 32")</option>
-                  <option value="50">EU 50 (Hombre M / 34")</option>
-                  <option value="52">EU 52 (Hombre L / 36" Reg)</option>
-                  <option value="54">EU 54 (Hombre XL / 38")</option>
-                  <option value="56">EU 56 (Hombre XXL / 40")</option>
-                  <option value="36">EU 36 (Mujer S / US 4–6)</option>
-                  <option value="38">EU 38 (Mujer M / US 8)</option>
-                  <option value="40">EU 40 (Mujer L / US 10)</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Tarjeta instantánea de la prenda consultada -->
-            <div id="quick-lookup-result"></div>
-          </div>
-
-          <!-- 2. EXPLICACIÓN TRANSPARENTE: CÓMO HACE GITHUB LA SINCRO DIARIA GRATIS -->
-          <details class="paper-block" style="margin-bottom:20px;">
-            <summary style="cursor:pointer;font-weight:600;font-size:0.90625rem;">
-              ¿Cómo funciona la sincronización diaria automática en GitHub y por qué es 100% gratis? (Tocar para ver)
-            </summary>
-            <div style="margin-top:10px;font-size:0.84375rem;color:var(--ink-soft);display:grid;gap:6px;">
-              <p><strong>1. Lo ejecuta GitHub mismo en la nube (GitHub Actions):</strong> En tu repositorio quedó programado el robot <code>.github/workflows/daily-kjus-sync.yml</code>. Todos los días a las <strong>08:00 AM de Colorado</strong> GitHub prende un contenedor propio, corre <code>scripts/sync-kjus-stock.mjs</code> sin que tu compu esté prendida y actualiza <code>kjus-live-stock.json</code>.</p>
-              <p><strong>2. Es 100% gratis ($0 siempre):</strong> Como el repositorio de tu web es público en GitHub Pages, GitHub incluye <strong>minutos ilimitados y gratuitos</strong> de GitHub Actions y hosting web sin tarjeta ni vencimiento.</p>
-              <p><strong>3. Por qué tenés también el botón directo a <code>kjus.com</code>:</strong> El sitio oficial <code>kjus.com</code> usa protección anti-bots empresarial (Akamai) contra servidores automáticos, así que el robot matutino releva talles y colores desde feeds oficiales autorizados de KJUS en EE. UU., y con el botón <strong><code>Ver SKU en kjus.com &nearr;</code></strong> abrís desde tu teléfono o PC del local la disponibilidad oficial exacta para confirmar qué tiene Vail.</p>
-            </div>
-          </details>
-
-          <!-- 3. COLA DE PEDIDOS A VAIL LIONSHEAD -->
-          <div class="surface surface-pad" style="margin-bottom:22px;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
-              <h2 class="section-title" style="margin:0;">Mi lista para pedir / reservar en Vail Lionshead</h2>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail · (970) 476-7633</a>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-copy-vail-batch">Copiar pedido completo en inglés</button>
-              </div>
-            </div>
-
-            <div class="form-grid" style="margin-bottom:14px;">
-              <div>
-                <label class="field-label" for="vq-prod">Prenda que falta en BC</label>
-                <select class="select" id="vq-prod"></select>
-              </div>
-              <div>
-                <label class="field-label" for="vq-size">Talle &amp; Largo</label>
-                <select class="select mono" id="vq-size">
-                  <option value="48 Reg (S)">48 Reg (S)</option>
-                  <option value="50 Reg (M)">50 Reg (M)</option>
-                  <option value="52 Reg (L · 36 Reg)" selected>52 Reg (L · 36 Reg)</option>
-                  <option value="52 Short">52 Short</option>
-                  <option value="52 Long">52 Long</option>
-                  <option value="54 Reg (XL)">54 Reg (XL)</option>
-                  <option value="56 Reg (XXL)">56 Reg (XXL)</option>
-                  <option value="36 Reg (Women S)">36 Reg (Women S)</option>
-                  <option value="38 Reg (Women M)">38 Reg (Women M)</option>
-                  <option value="40 Reg (Women L)">40 Reg (Women L)</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="vq-color">Color visto en kjus.com</label>
-                <input class="input" id="vq-color" type="text" placeholder="Ej: Malt / Kjus Navy" />
-              </div>
-              <div>
-                <label class="field-label" for="vq-guest">Guest / Motivo</label>
-                <input class="input" id="vq-guest" type="text" placeholder="Ej: Hold for John · o Reposición BC" />
-              </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-add-vail-queue">+ Sumar a pedidos Vail</button>
-              <a class="btn btn-sm" id="btn-open-selected-kjus" href="https://www.kjus.com/us/en/" target="_blank" rel="noopener">Verificar este SKU en kjus.com &nearr;</a>
-            </div>
-
-            <div class="hairline-list" id="vail-queue-list"></div>
-          </div>
-
-          <h2 class="section-title" style="margin-top:0;">Mapa completo de las 24 prendas</h2>
-          <div class="hairline-list" id="stock-matrix-list"></div>
-        </section>
-
-        <!-- ==================== TAB 4: SALES COACH, 22 PRÁCTICAS & 18 SERVICIOS VIP MUNDIALES ==================== -->
+        <!-- ==================== TAB 5: SALES COACH & 18 SERVICIOS VIP MUNDIALES ==================== -->
         <section id="view-sales" class="hidden" aria-labelledby="title-sales">
           <div class="page-header">
             <div>
-              <h1 class="page-title" id="title-sales">Sales Coach &amp; Servicios VIP de Lujo (EN)</h1>
-              <p class="page-desc">18 servicios reales de hospitalidad usados en St. Moritz, Courchevel, Tokio y Aspen (agua en altura, valet de casco/bolsas, probador suizo, bag-hold, tarjeta de talles), más 22 simulaciones interactivas con audio.</p>
+              <h1 class="page-title" id="title-sales">Sales Coach &amp; Servicios VIP (EN)</h1>
+              <p class="page-desc">18 servicios de hospitalidad de lujo mundial (agua en altura, valet de casco/bolsas, probador suizo, bag-hold, tarjeta de talles), 22 prácticas interactivas con audio y 26 guiones.</p>
             </div>
             <div class="segmented" role="group" aria-label="Modo Sales Coach">
-              <button type="button" class="seg-btn" data-sales-mode="services" aria-pressed="true">Servicios VIP Mundiales (18)</button>
-              <button type="button" class="seg-btn" data-sales-mode="practice" aria-pressed="false">Simulador Práctica (22)</button>
-              <button type="button" class="seg-btn" data-sales-mode="matcher" aria-pressed="false">Asistente en Vivo</button>
-              <button type="button" class="seg-btn" data-sales-mode="library" aria-pressed="false">Guiones EN (26)</button>
+              <button type="button" class="seg-btn" data-sales-mode="services" aria-pressed="true">Servicios VIP (18)</button>
+              <button type="button" class="seg-btn" data-sales-mode="practice" aria-pressed="false">Práctica (22)</button>
+              <button type="button" class="seg-btn" data-sales-mode="matcher" aria-pressed="false">Asistente Vivo</button>
+              <button type="button" class="seg-btn" data-sales-mode="library" aria-pressed="false">Guiones (26)</button>
             </div>
           </div>
 
-          <!-- MODO 1: 18 SERVICIOS VIP & HOSPITALIDAD DE TIENDAS DE LUJO DEL MUNDO -->
           <div id="sales-subview-services">
-            <div class="paper-block" style="margin-bottom:18px;display:grid;gap:6px;">
-              <strong>Cómo aplicar estos servicios mañana mismo en KJUS Beaver Creek:</strong>
-              <p style="font-size:0.84375rem;color:var(--ink-soft);">
-                <strong>15 de estos 18 servicios dependen 100% de vos y cuestan $0</strong> (guardarles casco/abrigo detrás del mostrador, ofrecer agua si hay en el local, armar el probador con un midlayer fino, mostrar el paño de antiparras oculto, guardarles las bolsas mientras almuerzan, anotarles su talle suizo en tu tarjeta y acompañarlos hasta abrirles la puerta al estilo japonés <em>Omotenashi</em>). Solo los marcados como <code>Consultar manager</code> (envío FedEx a domicilio o drop-off al Bell Desk del Park Hyatt) requieren confirmar primero la política del local.
-              </p>
+            <div class="paper-block" style="margin-bottom:14px;font-size:0.84375rem;color:var(--ink-soft);">
+              <strong>15 de estos 18 servicios cuestan $0 y dependen solo de vos:</strong> ofrecer agua, recibir casco/guantes/bolsas detrás del mostrador, cuidar al acompañante, armar el probador con un midlayer fino, guardarles bolsas mientras almuerzan, anotar su talle EU en tu tarjeta y acompañarlos a la puerta al estilo <em>Omotenashi</em>.
             </div>
-
             <div class="filter-bar">
               <button type="button" class="chip" data-srv-moment="all" aria-pressed="true">Todos (18)</button>
-              <button type="button" class="chip" data-srv-moment="hospitality" aria-pressed="false">1. Al Entrar (Agua &amp; Confort)</button>
-              <button type="button" class="chip" data-srv-moment="fitting" aria-pressed="false">2. Probador White-Glove</button>
-              <button type="button" class="chip" data-srv-moment="concierge" aria-pressed="false">3. Logística Village &amp; Hotel</button>
-              <button type="button" class="chip" data-srv-moment="technical" aria-pressed="false">4. Concierge Técnico</button>
-              <button type="button" class="chip" data-srv-moment="clienteling" aria-pressed="false">5. Cierre &amp; Fidelización</button>
+              <button type="button" class="chip" data-srv-moment="hospitality" aria-pressed="false">1. Al Entrar (Agua)</button>
+              <button type="button" class="chip" data-srv-moment="fitting" aria-pressed="false">2. Probador</button>
+              <button type="button" class="chip" data-srv-moment="concierge" aria-pressed="false">3. Village &amp; Hotel</button>
+              <button type="button" class="chip" data-srv-moment="technical" aria-pressed="false">4. Técnico</button>
+              <button type="button" class="chip" data-srv-moment="clienteling" aria-pressed="false">5. Cierre VIP</button>
             </div>
-
             <div class="services-grid" id="luxury-services-list"></div>
           </div>
 
-          <!-- MODO 2: SIMULADOR DE PRÁCTICA ROLEPLAY (22 ESCENARIOS) -->
           <div id="sales-subview-practice" class="hidden">
             <div class="filter-bar">
-              <button type="button" class="chip" data-prac-cat="all" aria-pressed="true">Todos los desafíos (22)</button>
-              <button type="button" class="chip" data-prac-cat="hospitality" aria-pressed="false">Bienvenida, Agua &amp; Hospitalidad</button>
-              <button type="button" class="chip" data-prac-cat="sizing-tech" aria-pressed="false">Talles, Pantalones &amp; Tecnología</button>
-              <button type="button" class="chip" data-prac-cat="closing-vip" aria-pressed="false">Objeciones, Vail &amp; Cierre VIP</button>
+              <button type="button" class="chip" data-prac-cat="all" aria-pressed="true">Todos (22)</button>
+              <button type="button" class="chip" data-prac-cat="hospitality" aria-pressed="false">Bienvenida &amp; Agua</button>
+              <button type="button" class="chip" data-prac-cat="sizing-tech" aria-pressed="false">Talles &amp; Tecnología</button>
+              <button type="button" class="chip" data-prac-cat="closing-vip" aria-pressed="false">Objeciones &amp; Cierre VIP</button>
             </div>
             <div class="surface surface-pad" id="practice-stage"></div>
           </div>
 
-          <!-- MODO 3: ASISTENTE EN VIVO EN MOSTRADOR -->
           <div id="sales-subview-matcher" class="hidden">
             <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">¿Qué tipo de guest tenés adelante ahora mismo?</h2>
+              <h2 class="section-title" style="margin-top:0;">Recomendador rápido con el guest enfrente</h2>
               <div class="form-grid">
                 <div>
                   <label class="field-label" for="gm-gender">Para quién busca</label>
@@ -617,31 +843,32 @@
                   </select>
                 </div>
                 <div>
-                  <label class="field-label" for="gm-climate">Clima de su ciudad / Frío</label>
+                  <label class="field-label" for="gm-climate">Clima / Sensibilidad al frío</label>
                   <select class="select" id="gm-climate">
-                    <option value="cold-sensitive">Viene de calor (FL/TX/MX) o sufre frío en aerosilla</option>
+                    <option value="cold-sensitive">Viene de calor (FL/TX/MX) o sufre frío</option>
                     <option value="runs-hot">Esquía fuerte y transpira mucho</option>
-                    <option value="balanced">Quiere equipo versátil para toda la montaña</option>
-                    <option value="vip-luxury">VIP · Busca Loro Piana / Cashmere / tope absoluto</option>
+                    <option value="balanced">Quiere equipo versátil todo terreno</option>
+                    <option value="vip-luxury">VIP · Loro Piana / Cashmere / tope</option>
                   </select>
                 </div>
                 <div>
-                  <label class="field-label" for="gm-golf">¿Juega Golf o viaja liviano?</label>
+                  <label class="field-label" for="gm-golf">Contexto extra</label>
                   <select class="select" id="gm-golf">
-                    <option value="yes">Juega Golf en su ciudad (cruzar a Golf)</option>
-                    <option value="lunch">Se va a almorzar / pasear por el Village</option>
+                    <option value="yes">Juega Golf en su ciudad</option>
+                    <option value="lunch">Se va a almorzar por el Village</option>
                     <option value="no">Solo Ski + Pantalón / Midlayer</option>
                   </select>
                 </div>
               </div>
-              <div class="pitch-quote" id="gm-recommendation" style="margin-top:16px;"></div>
+              <div class="pitch-quote" id="gm-recommendation" style="margin-top:14px;"></div>
             </div>
           </div>
 
-          <!-- MODO 4: BIBLIOTECA COMPLETA DE 26 GUIONES -->
           <div id="sales-subview-library" class="hidden">
+            <div style="margin-bottom:10px;">
+              <input class="input" id="sales-search" type="search" placeholder="Buscar frase (ej: water, bags, 36, pant, golf, Vail)..." />
+            </div>
             <div class="filter-bar">
-              <input class="input" id="sales-search" type="search" placeholder="Buscar frase (ej: water, bags, 36, pant, golf, Vail)..." style="max-width:300px;" />
               <button type="button" class="chip" data-stage="all" aria-pressed="true">Todos (26)</button>
               <button type="button" class="chip" data-stage="hospitality" aria-pressed="false">Servicios VIP &amp; Agua</button>
               <button type="button" class="chip" data-stage="openers" aria-pressed="false">Saludo</button>
@@ -657,25 +884,44 @@
       </div>
     </main>
 
-    <!-- Barra inferior 4 pestañas en iPhone -->
+    <!-- Barra inferior nativa de 5 pestañas en iPhone -->
     <nav class="bottom-nav" aria-label="Navegación móvil">
-      <button type="button" class="bottom-tab" data-nav="schedule" aria-current="page">
+      <button type="button" class="bottom-tab" data-nav="dashboard" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+        <span>Semana</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="tracker">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Fichador</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="schedule">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
         <span>Calendario</span>
       </button>
-      <button type="button" class="bottom-tab" data-nav="catalog">
+      <button type="button" class="bottom-tab" data-nav="kjus">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-        <span>Catálogo</span>
-      </button>
-      <button type="button" class="bottom-tab" data-nav="stock">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>Stock Vail</span>
+        <span>KJUS</span>
       </button>
       <button type="button" class="bottom-tab" data-nav="sales">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Sales VIP</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Visor pantalla completa de capturas / comprobantes -->
+  <div class="lightbox hidden" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Visor de captura">
+    <div class="lightbox-inner">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <strong id="lb-caption" style="font-size:0.90625rem;">Comprobante guardado</strong>
+        <button type="button" class="btn btn-sm" id="btn-lb-close">Cerrar</button>
+      </div>
+      <img class="lightbox-img" id="lb-img" src="./icon.svg" alt="Captura adjunta" />
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sm btn-primary" id="btn-lb-download" href="./icon.svg" download="comprobante-beaver-creek.jpg">Descargar imagen</a>
+        <button type="button" class="btn btn-sm" id="btn-lb-delete">Eliminar esta captura</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

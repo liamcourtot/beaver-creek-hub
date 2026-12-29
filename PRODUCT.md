@@ -1,21 +1,21 @@
-# Beaver Creek Hub · Liam (Winter 26/27)
+# Beaver Creek Hub v4 · Liam (Winter 26/27)
 
-Personal operations, visual calendar, KJUS retail counter system, and luxury hospitality coach for **Beaver Creek, Colorado**:
+Complete mobile-first personal work, payroll, calendar, and retail floor system for **Beaver Creek, Colorado**:
 
-1. **Visual Monthly & Hourly Weekly Calendar + Paycheck & 1-Day-Ahead Alerts**
-   - **Month Calendar (`Dic 2026 / Ene 2027 / Feb 2027`):** Full visual monthly calendar showing every day's shifts, daily hours & USD earnings, the automatic **Jan 5 → Jan 6 transition** (leaving Blue Moose and moving to Park Hyatt IRD + KJUS afternoons), and an interactive Day Inspector with per-shift Google Calendar links.
-   - **Weekly Hourly Time-Grid (`06:00 – 22:30`):** Proportional 7-column time-block calendar to visually inspect and edit how the week looks **Until Jan 5** vs **From Jan 6**, or navigate week-by-week across the season.
-   - **6 Weekly Schedule Options** side-by-side + `.ics` calendar download with **automatic 1-day-before (`-P1D`)** and **pre-shift (`-PT45M`)** reminders.
+1. **General Weekly Dashboard (`Panorama Semanal`)**
+   - Pocket live punch bar (`Check-In`, `Break-In`, `Break-Out`, `Check-Out`), 4 weekly KPI cards (Logged vs Planned Hours, Thursday KJUS Payday Counter, Park Hyatt + Coworker Owed Tips, Total Weekly Earnings), mobile 7-day selector strip, and combined daily Planned vs Actual Logged cards with 1-tap shift registration.
 
-2. **KJUS Photographic Catalog, Universal Multi-Category Comparator & Collapsible Size Guide**
-   - 24 photographed KJUS garments across Men's Ski, Women's Ski, Pants/Bibs, Midlayers, and Golf with real SKUs, English audio pitches, and direct `kjus.com` links.
-   - **Universal Comparator:** 1-tap presets for Jackets, Pants & Bibs, Midlayers, Women's, and Golf — plus free 4-slot selectors to compare any garments of any category side-by-side.
-   - **Collapsible Size Guide (at the bottom of the catalog):** Compact expandable `36 Regular → EU 52 Regular` translator and EU ↔ US reference tables.
+2. **Homemade Time Clock, Past-Days Backfill, Hyatt Tip Split & Photo Proof Vault (`Fichador, Horas & Tips`)**
+   - Persistent Mountain Time (`America/Denver`) stopwatch surviving browser close / iPhone lock, supporting multiple breaks and live start-time adjustment.
+   - Fast **Past-Days Loader** (with `-1 día` rapid stepping) to backfill previous KJUS and Park Hyatt shifts while official systems are offline.
+   - **Park Hyatt Coworker Tip Calculator & Debt Tracker** (`Tips expected`, `Tips received`, `Owed by coworker`, 1-tap settled toggle) + **IndexedDB Screenshot/Photo Evidence Database** with compression, full-screen lightbox, and JSON+photo backup export.
+   - **KJUS Weekly & Thursday Payday Counter** (`Lun–Dom`, `Dom–Sáb`, or `Jue–Mié` cycles, gross vs estimated net toggle, unpaid backlog accumulator, and 1-tap formal English Payroll Sheet export).
 
-3. **Quick Garment/Size Stock Lookup & Free Daily GitHub Sync (`Stock & Vail`)**
-   - Instant garment/SKU search card showing available sizes, colors, US equivalents, Beaver Creek vs Vail status, and 1-tap `kjus.com` live SKU verification + Vail Lionshead order queue.
-   - Powered by a **100% free automated GitHub Action** (`.github/workflows/daily-kjus-sync.yml`) running daily at `08:00 MT`.
+3. **Mobile-Adapted Monthly & Hourly Weekly Calendar (`Calendario & Turnos`)**
+   - Native compact 7-column mobile month calendar (zero horizontal overflow on iPhone) + spacious desktop month grid + proportional `06:00–22:00` weekly time-grid, synced live with the `Hasta 5 Ene` / `Desde 6 Ene` switch and `.ics` 1-day-ahead (`-P1D`) reminders.
 
-4. **Sales Coach, 22-Scenario Interactive Practice & 18 World-Class Luxury Boutique Services**
-   - **18 Luxury Hospitality & Clienteling Services** inspired by St. Moritz, Courchevel, Ginza (Tokyo), Aspen, and Savile Row adapted to Beaver Creek (`8,100 ft` hydration ritual, coat/helmet valet, Swiss Trio fitting-room staging, Village bag-hold, Park Hyatt/hotel bell-desk coordination, Vail live hold, Swiss Fit Passport card, Japanese Omotenashi door walk).
-   - **22 Interactive Roleplay Challenges** with category filters and American English audio + Live Guest Matcher + 26 searchable English scripts.
+4. **Unified KJUS Floor Desk (`KJUS · Stock & Catálogo`)**
+   - Instant garment/SKU size & color lookup, free daily `08:00 MT` GitHub Actions sync, Vail Lionshead order queue, 24 photographed KJUS garments, universal multi-category comparator (jackets, pants/bibs, midlayers, women's, golf), and bottom collapsible EU ↔ US size guide (`36 Regular → EU 52`).
+
+5. **Sales Coach & 18 World-Class Luxury Boutique Services (`Sales & Servicios VIP`)**
+   - 18 global luxury hospitality & clienteling services, 22 interactive roleplay scenarios with American English audio, live Guest Matcher, and 26 floor scripts.
