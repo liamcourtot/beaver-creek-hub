@@ -1,30 +1,31 @@
-# DESIGN.md — Beaver Creek Hub
+# DESIGN.md — Beaver Creek Hub · The Obhivion Studio Edition
 
-## Visual World & Physical Scene
-- **Mode:** Operate (with embedded Read playbooks).
-- **Scene:** Used at 05:50 AM on an iPhone in Beaver Creek before walking to Park Hyatt In-Room Dining, and all afternoon on the bright, white-and-slate sales floor / counter monitor of the **KJUS Beaver Creek** boutique.
-- **Direction:** Swiss Alpine Technical Operations — crisp glacier light surfaces (`#F4F6F8` ground, `#FFFFFF` active sheets), high-contrast deep slate ink (`#0F172A`), 1px structural borders (`#DDE3EA`), and one decisive Swiss precision accent (`#D9381E` Alpine Vermilion) paired with semantic job identifiers. Looks completely native and professional on a luxury ski boutique counter screen.
+## Visual World & Identity
+- **Studio Identity:** Authentic **The Obhivion Studio** system inherited directly from `liamcourtot.github.io/assets/site.css`.
+- **Mode:** Operate + Read (editorial clarity, zero SaaS/AI card clutter).
+- **Physical Scene:** Checked at 05:50 AM on an iPhone in Beaver Creek (in Black Emerald dark mode or warm Papel) and used all day on the counter monitor / iPhone at **KJUS Beaver Creek** (`46 Avondale Ln #115`).
 
-## Color Tokens
-- `--bg-ground`: `#F4F6F8` (cool glacier neutral)
-- `--bg-surface`: `#FFFFFF` (primary work sheet)
-- `--bg-subtle`: `#EDF1F5` (secondary toolbar & table headers)
-- `--ink-primary`: `#0F172A` (≥15:1 on white)
-- `--ink-secondary`: `#334155` (≥8.5:1 on white)
-- `--ink-muted`: `#526071` (≥5.5:1 on white)
-- `--border-hairline`: `#DCE2E9` (1px structural dividers)
-- `--accent`: `#C9331A` (Alpine Vermilion — primary action & active indicator)
-- **Job Semantic Tokens:**
-  - Park Hyatt IRD: `#1B3B5F` ink / `#EBF2FA` tint
-  - KJUS Boutique: `#B82E16` ink / `#FDF0ED` tint
-  - Blue Moose Pizza: `#92400E` ink / `#FEF3C7` tint
-  - Julia / Libre: `#166534` ink / `#DCFCE7` tint
+## Palette Tokens
+- **Light Mode (Papel + Black Emerald + English Breakfast):**
+  - `--paper`: `#F2EEE6`
+  - `--paper-2`: `#E9E3D7`
+  - `--surface`: `#F8F6F1`
+  - `--ink`: `#172118` (Black Emerald)
+  - `--ink-soft`: `#2F3B31`
+  - `--muted`: `#5B675C`
+  - `--line`: `rgba(23, 33, 24, 0.14)`
+  - `--accent`: `#411112` (English Breakfast)
+- **Dark Mode (Black Emerald + Papel + Latón):**
+  - `--paper`: `#172118`
+  - `--paper-2`: `#1C281D`
+  - `--surface`: `#1F2C21`
+  - `--ink`: `#F2EEE6`
+  - `--ink-soft`: `#DCD6CA`
+  - `--muted`: `#B5AE9F`
+  - `--line`: `rgba(242, 238, 230, 0.14)`
+  - `--accent`: `#B08A50` (Latón)
+- **Texture:** Fixed `fractalNoise` paper grain overlay (`opacity: 0.045`, `mix-blend-mode: multiply` on paper / `soft-light` on Black Emerald).
 
-## Typography & Numerals
-- Single workhorse UI sans stack (`Inter`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, sans-serif) with fixed `rem` steps (`0.75rem`, `0.8125rem`, `0.875rem`, `1rem`, `1.125rem`, `1.375rem`) and `font-variant-numeric: tabular-nums` across all shift times, hourly rates, paycheck totals, prices, and waterproof/size tables.
-
-## Structural & Craft Rules
-- No kickers/eyebrows above headings; headings carry their own hierarchy.
-- No emoji-as-icons; uniform 1.75px stroke inline SVGs throughout.
-- Desktop (`≥1024px`): fixed left navigation rail + dense two-column operational workspace.
-- Mobile (`<1024px`): sticky Mountain Time status header + fixed bottom 4-tab bar respecting `env(safe-area-inset-bottom)`.
+## Typography & Geometry
+- **Fonts:** Self-hosted `DM Sans` (`400–700`, `letter-spacing: -0.03em` on headings) + `DM Mono` (`400, 500` for times, dates, SKUs, USD amounts, and EU/US size measurements) with `font-variant-numeric: tabular-nums`.
+- **Shape Rule:** Surfaces use `14px` radius (`--r: 14px`); every interactive button, chip, and tab is a full pill (`999px`); lists use full-bleed `1px solid var(--line)` editorial hairlines rather than boxed card grids.

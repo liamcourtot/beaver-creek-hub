@@ -1,12 +1,17 @@
-const CACHE_NAME = "bc-hub-v1";
+const CACHE_NAME = "bc-obhivion-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./data-kjus.js",
   "./app.js",
+  "./kjus-live-stock.json",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./images/qr-iphone.svg",
+  "./fonts/dm-sans-400-700-latin.woff2",
+  "./fonts/dm-mono-400-latin.woff2",
+  "./fonts/dm-mono-500-latin.woff2"
 ];
 
 self.addEventListener("install", (event) => {

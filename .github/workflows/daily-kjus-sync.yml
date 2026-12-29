@@ -1,0 +1,30 @@
+name: Daily KJUS Stock & Variants Sync
+
+on:
+  schedule:
+    # Todos los días a las 08:00 AM Mountain Time (15:00 UTC)
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sync KJUS US catalog variants
+        run: node scripts/sync-kjus-stock.mjs
+      - name: Commit updated kjus-live-stock.json
+        run: |
+          if [ -n "$(git status --porcelain kjus-live-stock.json)" ]; then
+            git config user.name "Obhivion Sync Bot"
+            git config user.email "bot@obhivion.studio"
+            git add kjus-live-stock.json
+            git commit -m "chore(stock): sincronización diaria automática de talles y colores KJUS"
+            git push
+          fi

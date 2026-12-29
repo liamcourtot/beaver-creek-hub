@@ -1,0 +1,369 @@
+{
+  "updatedAt": "2026-12-28T23:30:50.005Z",
+  "items": {
+    "m-formula": {
+      "sku": "K01134",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01134",
+      "colors": [
+        "KJUS NAVY/CHILI",
+        "MALT/KJUS NAVY",
+        "WHITE"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-hexair-edge": {
+      "sku": "K01313",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01313",
+      "colors": [
+        "GREEN SLATE/BLACK",
+        "KJUS ORANGE/KJUS NAVY"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-capture": {
+      "sku": "K01130",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01130",
+      "colors": [
+        "ESPRESSO/BLACK",
+        "MALT/KJUS NAVY"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-frozen-smoke": {
+      "sku": "K01126",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01126",
+      "colors": [
+        "BLACK"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-verbier-luxe": {
+      "sku": "K01125",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01125",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "m-cirque": {
+      "sku": "K01133",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01133",
+      "colors": [
+        "CHILI/KJUS NAVY",
+        "KJUS NAVY/KJUS ORANGE"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-lasse-airflow": {
+      "sku": "MS15-K05",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=MS15-K05",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "m-lucas-frx": {
+      "sku": "K01135",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01135",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "m-frx-blackcomb": {
+      "sku": "K01136",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01136",
+      "colors": [
+        "BLACK",
+        "GREEN SLATE"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "w-formula": {
+      "sku": "K01163",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01163",
+      "colors": [
+        "VELVET ROUGE/BLACK"
+      ],
+      "sizesInStock": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "allSizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    "w-arabella": {
+      "sku": "K01160",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01160",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "w-capture": {
+      "sku": "K00936",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K00936",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "w-cashmere-tech": {
+      "sku": "K01159",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01159",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "m-formula-pant": {
+      "sku": "K00078",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K00078",
+      "colors": [
+        "CHILI",
+        "ALLOY",
+        "BLACK",
+        "KJUS NAVY",
+        "KJUS ORANGE",
+        "PEWTER",
+        "WHITE",
+        "DEEP SPACE"
+      ],
+      "sizesInStock": [
+        "48",
+        "50",
+        "52",
+        "54",
+        "56",
+        "58"
+      ],
+      "allSizes": [
+        "48",
+        "50",
+        "52",
+        "54",
+        "56",
+        "58"
+      ]
+    },
+    "m-formula-tech-pant": {
+      "sku": "K01140",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01140",
+      "colors": [
+        "BLACK",
+        "KJUS NAVY"
+      ],
+      "sizesInStock": [
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ],
+      "allSizes": [
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ]
+    },
+    "m-hexair-bib": {
+      "sku": "K01314",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01314",
+      "colors": [
+        "GREEN SLATE/BLACK"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "w-formula-pant": {
+      "sku": "LS20-E03",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=LS20-E03",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "m-charge-midlayer": {
+      "sku": "K01147",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01147",
+      "colors": [
+        "KJUS NAVY"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "m-canyon-midlayer": {
+      "sku": "K01145",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01145",
+      "colors": [
+        "ESPRESSO/BLACK",
+        "KJUS ORANGE/KJUS NAVY"
+      ],
+      "sizesInStock": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "allSizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    "w-neila-midlayer": {
+      "sku": "K01200",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01200",
+      "colors": [
+        "ESPRESSO",
+        "WHITE"
+      ],
+      "sizesInStock": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "allSizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ]
+    },
+    "g-pro-3l": {
+      "sku": "MG15-G06",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=MG15-G06",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "g-dexter-25l": {
+      "sku": "MG20-E03",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=MG20-E03",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "g-retention-vest": {
+      "sku": "K01138",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=K01138",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    },
+    "g-savin-polo": {
+      "sku": "MG60-K02",
+      "kjusSearchUrl": "https://www.kjus.com/us/en/search?q=MG60-K02",
+      "colors": [],
+      "sizesInStock": [],
+      "allSizes": []
+    }
+  }
+}
