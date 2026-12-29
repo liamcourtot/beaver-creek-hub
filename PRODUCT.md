@@ -1,21 +1,19 @@
-# Beaver Creek Hub v4 · Liam (Winter 26/27)
+# Beaver Creek Hub v5 · Liam (Native-Feel iOS & Desktop Alpine OS)
 
-Complete mobile-first personal work, payroll, calendar, and retail floor system for **Beaver Creek, Colorado**:
+Personal season operations, live work-focus clock, payroll ledger, reminders, and KJUS retail floor companion for **Beaver Creek, Colorado**:
 
-1. **General Weekly Dashboard (`Panorama Semanal`)**
-   - Pocket live punch bar (`Check-In`, `Break-In`, `Break-Out`, `Check-Out`), 4 weekly KPI cards (Logged vs Planned Hours, Thursday KJUS Payday Counter, Park Hyatt + Coworker Owed Tips, Total Weekly Earnings), mobile 7-day selector strip, and combined daily Planned vs Actual Logged cards with 1-tap shift registration.
+1. **Smart Check-In Hero + Dynamic iOS Focus-Style Work Modes (`Inicio & Semana`)**
+   - Automatically alerts today's / next scheduled shift and presents **one giant `60px` Check-In button**.
+   - Checking into **KJUS**, **Park Hyatt**, or **Blue Moose** automatically activates a contextual **Work Focus Mode** right on the Dashboard (e.g., instant KJUS floor size/stock lookup & Vail dialer in *Modo KJUS*; 1-tap photo/tip capture & HR reminders in *Modo Hyatt*).
+   - Includes an **iOS Picture-in-Picture Floating Live Clock (`Reloj Flotante iPhone`)** so the running shift stopwatch and live earnings stay visible on top of other iPhone apps.
 
-2. **Homemade Time Clock, Past-Days Backfill, Hyatt Tip Split & Photo Proof Vault (`Fichador, Horas & Tips`)**
-   - Persistent Mountain Time (`America/Denver`) stopwatch surviving browser close / iPhone lock, supporting multiple breaks and live start-time adjustment.
-   - Fast **Past-Days Loader** (with `-1 día` rapid stepping) to backfill previous KJUS and Park Hyatt shifts while official systems are offline.
-   - **Park Hyatt Coworker Tip Calculator & Debt Tracker** (`Tips expected`, `Tips received`, `Owed by coworker`, 1-tap settled toggle) + **IndexedDB Screenshot/Photo Evidence Database** with compression, full-screen lightbox, and JSON+photo backup export.
-   - **KJUS Weekly & Thursday Payday Counter** (`Lun–Dom`, `Dom–Sáb`, or `Jue–Mié` cycles, gross vs estimated net toggle, unpaid backlog accumulator, and 1-tap formal English Payroll Sheet export).
+2. **Mini Weekly Visual Scheduler & Personal Synced Reminders (`Avisos & Pendientes`)**
+   - Compact 7-column visual weekly mini-calendar (`Dom`–`Sáb`) fitting 100% inside an iPhone screen with 1-tap shift logging.
+   - Synced personal reminders & errands (**Recursos Humanos / HR**, **Banco**, **KJUS**, **Personal**) with 1-tap native iPhone Calendar `.ics` alarms (`VALARM` `-1d` & `-30m`) and Google Calendar links.
 
-3. **Mobile-Adapted Monthly & Hourly Weekly Calendar (`Calendario & Turnos`)**
-   - Native compact 7-column mobile month calendar (zero horizontal overflow on iPhone) + spacious desktop month grid + proportional `06:00–22:00` weekly time-grid, synced live with the `Hasta 5 Ene` / `Desde 6 Ene` switch and `.ics` 1-day-ahead (`-P1D`) reminders.
+3. **Clean Hours, Photo Vault & Thursday Payday Counter (`Horas & Pago Jueves`)**
+   - Zero permanently open forms or tip-split clutter: past shifts and daily Hyatt tip photos open on demand in a sleek **iOS Slide-Up Sheet Modal** and persist inside **IndexedDB**.
+   - Automatic weekly **Thursday Payday Counter** for KJUS (`$26/h`) with 1-tap formal English Payroll report export.
 
-4. **Unified KJUS Floor Desk (`KJUS · Stock & Catálogo`)**
-   - Instant garment/SKU size & color lookup, free daily `08:00 MT` GitHub Actions sync, Vail Lionshead order queue, 24 photographed KJUS garments, universal multi-category comparator (jackets, pants/bibs, midlayers, women's, golf), and bottom collapsible EU ↔ US size guide (`36 Regular → EU 52`).
-
-5. **Sales Coach & 18 World-Class Luxury Boutique Services (`Sales & Servicios VIP`)**
-   - 18 global luxury hospitality & clienteling services, 22 interactive roleplay scenarios with American English audio, live Guest Matcher, and 26 floor scripts.
+4. **Full Visual Calendar, Unified KJUS Stock/Comparator & 18 World-Class VIP Services**
+   - Pre-Jan 5 and Post-Jan 6 monthly & hourly weekly calendars, 24-photo KJUS catalog with multi-category comparator, Vail order queue, and 18 global luxury hospitality services + 22 audio roleplay scenarios.

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Beaver Creek Hub · Liam (Winter 26/27)</title>
-  <meta name="description" content="Dashboard semanal, Fichador Check-In/Break/Check-Out para KJUS y Park Hyatt, base de capturas y tips, contador de cobro de los jueves, calendario visual y asistente KJUS." />
+  <title>Beaver Creek Hub · Liam</title>
+  <meta name="description" content="Dashboard diario con Check-In grande y modo enfoque por trabajo (KJUS, Park Hyatt, Blue Moose), reloj flotante en iPhone, mini-calendario semanal, avisos personales (HR/Banco) y asistente KJUS." />
   <meta name="theme-color" content="#F2EEE6" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#172118" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Beaver Creek" />
   <link rel="preload" href="./fonts/dm-sans-400-700-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="manifest" href="./manifest.json" />
@@ -18,11 +18,11 @@
 </head>
 <body>
   <!--
-  THESIS: Un centro operativo personal mobile-first para la temporada de Liam en Beaver Creek: combina un dashboard semanal general, un reloj fichador casero (Check-In / Break-In / Break-Out / Check-Out) con respaldo fotográfico IndexedDB para cuando cae el sistema en Hyatt o KJUS, calculadora de cobro de los jueves y tips de compañeros, calendario visual completo y puesto de ventas KJUS.
-  OWN-WORLD: Papel cálido (#F2EEE6 / #F8F6F1) y Black Emerald (#172118) con acento borgoña (#411112) en papel y latón (#B08A50) en oscuro, grano sutil, DM Sans + DM Mono, filetes de 1px y controles píldora adaptados a pulgar en iPhone (inputs de 16px sin auto-zoom y tiras deslizables).
-  STORY: Liam abre la app en su iPhone, ve el panorama general de su semana (fichadas reales vs agenda, pago del jueves en KJUS y tips que le deben compañeros en Hyatt), ficha entrada/breaks/salida o carga sus días anteriores con capturas adjuntas, revisa su calendario pre y post 6 de enero, consulta talles/stock Vail y entrena ventas de lujo.
-  FIRST VIEWPORT: Barra superior compacta con reloj de Colorado y estado de turno en vivo, seguida del Dashboard Semanal con Fichador Rápido de 1 toque, 4 tarjetas KPI (Horas Semana, Pago Jueves KJUS, Hyatt + Tips Pendientes, Total General) y tira semanal interactiva Dom–Sáb adaptada al celular.
-  FORM: Aplicación operativa mobile-first con barra inferior nativa de 5 pestañas en iPhone y riel lateral en escritorio.
+  THESIS: Una aplicación nativa de bolsillo para la temporada de Liam en Beaver Creek: botón grande inteligente de Check-In con aviso automático del turno del día, Modo Enfoque dinámico estilo iOS Focus que transforma la pantalla según trabajes en KJUS, Park Hyatt o Blue Moose, reloj flotante Picture-in-Picture para verlo siempre en el iPhone, mini-calendario semanal visual, avisos sincronizados para trámites (HR, Banco) y horas limpias con modal bajo demanda.
+  OWN-WORLD: Papel cálido (#F2EEE6 / #F8F6F1) y Black Emerald (#172118) con acento borgoña (#411112) en papel y latón (#B08A50) en oscuro, grano sutil, DM Sans + DM Mono, áreas seguras nativas iOS (env(safe-area-inset-top/bottom)) y controles táctiles amplios (>=44px).
+  STORY: Liam abre la app en su iPhone, ve el aviso de su turno de hoy y toca el botón gigante de Check-In; automáticamente se activa el Modo KJUS (o Park Hyatt para subir foto de tips al salir), puede sacar el reloj flotante arriba de otras apps, mira su mini-calendario semanal compacto y sus avisos de HR o Banco, y solo abre el modal de carga manual cuando necesita anotar días anteriores.
+  FIRST VIEWPORT: Barra superior protegida bajo Dynamic Island con hora CO y estado en vivo, seguida de la tarjeta principal de Aviso + Botón Gigante Check-In, Modo Trabajo contextual, 3 tarjetas de Horas/Pagos y el Mini-Scheduler Semanal de 7 columnas.
+  FORM: App mobile-first con barra inferior de 5 pestañas en iPhone, riel lateral en escritorio y modales deslizables limpios bajo demanda.
   FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
   -->
   <div class="app-shell">
@@ -38,37 +38,32 @@
 
       <nav class="rail-nav">
         <button type="button" class="rail-btn" data-nav="dashboard" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-          <span>Dashboard Semanal</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Inicio &amp; Semana</span>
         </button>
         <button type="button" class="rail-btn" data-nav="tracker">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Fichador, Horas &amp; Tips</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Horas &amp; Pago Jueves</span>
         </button>
         <button type="button" class="rail-btn" data-nav="schedule">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-          <span>Calendario &amp; Turnos</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span>Calendario Completo</span>
         </button>
         <button type="button" class="rail-btn" data-nav="kjus">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-          <span>KJUS · Stock &amp; Catálogo</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+          <span>KJUS &amp; Stock Vail</span>
         </button>
         <button type="button" class="rail-btn" data-nav="sales">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Sales &amp; Servicios VIP</span>
         </button>
       </nav>
 
       <div class="rail-footer">
-        <button type="button" class="btn btn-sm" id="btn-open-sync-rail">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
-          <span>iPhone &amp; Nube</span>
-        </button>
-        <button type="button" class="btn btn-sm" id="btn-export-json">
-          <span>Exportar Respaldo (con fotos)</span>
-        </button>
+        <button type="button" class="btn btn-sm" id="btn-open-sync-rail">iPhone &amp; Nube</button>
+        <button type="button" class="btn btn-sm" id="btn-export-json">Descargar Respaldo</button>
         <label class="btn btn-sm" style="cursor:pointer;">
-          <span>Importar Respaldo</span>
+          <span>Restaurar Respaldo</span>
           <input type="file" id="input-import-json" accept="application/json" class="hidden" />
         </label>
       </div>
@@ -79,58 +74,50 @@
       <header class="top-bar">
         <div class="clock-cluster">
           <span class="live-dot" id="top-live-dot" aria-hidden="true"></span>
-          <span class="clock-time tabular" id="mt-clock">CO --:--</span>
-          <button type="button" class="next-shift-pill tabular" id="next-shift-banner" title="Tocá para ir al Fichador / Agenda">Cargando...</button>
+          <span class="clock-time tabular" id="mt-clock">--:--</span>
+          <button type="button" class="next-shift-pill tabular" id="next-shift-banner">Cargando...</button>
         </div>
         <div class="top-actions">
-          <button type="button" class="btn btn-sm hide-mobile" id="btn-jump-quick-stock">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span>Buscar talle</span>
-          </button>
-          <button type="button" class="btn btn-sm" id="btn-theme-toggle" title="Cambiar Papel / Noche">
+          <button type="button" class="icon-pill" id="btn-theme-toggle" title="Tema Papel / Noche">
             <span id="theme-label">Noche</span>
           </button>
-          <button type="button" class="btn btn-sm" id="btn-toggle-iphone-sync" title="QR iPhone y Respaldo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
-            <span class="hide-mobile">iPhone</span>
+          <button type="button" class="icon-pill" id="btn-toggle-iphone-sync" title="Sincronizar iPhone y Nube">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
+            <span class="hide-mobile">Sync</span>
           </button>
-          <button type="button" class="btn btn-sm btn-primary" id="btn-download-ics" title="Descargar alarmas 1 día antes (.ics)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span class="hide-mobile">Avisos (-1d)</span>
+          <button type="button" class="icon-pill" id="btn-download-ics" style="background:var(--cta);color:var(--cta-ink);border-color:var(--cta);" title="Bajar alarmas al Calendario del iPhone">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="hide-mobile">Alarmas</span>
           </button>
         </div>
       </header>
 
       <div class="content-wrap">
-        <!-- PANEL DESPLEGABLE: IPHONE, RESPALDO CON FOTOS & NUBE -->
-        <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:20px;" aria-labelledby="title-sync">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
-            <h2 class="section-title" id="title-sync" style="margin:0;">App en tu iPhone, Respaldo de Fotos &amp; Nube</h2>
+        <!-- PANEL DESPLEGABLE: SINCRONIZAR IPHONE & NUBE -->
+        <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:18px;" aria-labelledby="title-sync">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+            <h2 class="section-title" id="title-sync" style="margin:0;">Sincronizar iPhone, Avisos y Respaldo</h2>
             <button type="button" class="btn btn-sm" id="btn-close-sync">Cerrar</button>
           </div>
           <div class="split-grid" style="margin-top:0;">
-            <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
-              <img src="./images/qr-iphone.svg" width="124" height="124" alt="Código QR para abrir en iPhone" style="border-radius:12px;border:1px solid var(--line);background:#F8F6F1;padding:6px;flex-shrink:0;" />
-              <div style="display:grid;gap:8px;max-width:44ch;">
-                <p><strong>En tu iPhone:</strong> abrí Safari con el QR, tocá <strong>Compartir &rarr; Agregar a inicio</strong> y te queda como app completa.</p>
-                <p style="font-size:0.8125rem;color:var(--ink-soft);">Tus fichadas y capturas se guardan en la base local de tu teléfono (IndexedDB). Podés pasar tus datos con link, bajar respaldo completo con fotos o sincronizar por Gist:</p>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-copy-sync-url">Copiar link con mis datos</button>
-                  <button type="button" class="btn btn-sm" id="btn-export-json-mobile">Descargar respaldo (.json + fotos)</button>
-                  <label class="btn btn-sm" style="cursor:pointer;">
-                    <span>Restaurar respaldo</span>
-                    <input type="file" id="input-import-json-mobile" accept="application/json" class="hidden" />
-                  </label>
-                </div>
+            <div style="display:grid;gap:10px;">
+              <p style="font-size:0.875rem;"><strong>1. Reloj siempre visible en iPhone:</strong> cuando hacés <strong>Check-In</strong>, tocá <strong><code>Reloj Flotante iPhone</code></strong> y el cronómetro queda flotando arriba de cualquier otra app en tu pantalla.</p>
+              <p style="font-size:0.875rem;"><strong>2. Pasar tus horas, notas y avisos entre dispositivos:</strong></p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-copy-sync-url">Copiar link con mis datos</button>
+                <button type="button" class="btn btn-sm" id="btn-export-json-mobile">Guardar respaldo (.json + fotos)</button>
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  <span>Cargar respaldo</span>
+                  <input type="file" id="input-import-json-mobile" accept="application/json" class="hidden" />
+                </label>
               </div>
             </div>
 
             <div class="paper-block" style="display:grid;gap:10px;">
-              <strong>Sincronización en la nube (GitHub Gist privado)</strong>
-              <p style="font-size:0.8125rem;color:var(--ink-soft);">Pegá un GitHub Personal Token (permiso <code>gist</code>) para subir y traer todas tus horas fichadas, tips y agenda entre iPhone y Mac.</p>
+              <strong>Nube automática (GitHub Gist privado)</strong>
               <div class="form-grid">
                 <div>
-                  <label class="field-label" for="gist-token">GitHub Token</label>
+                  <label class="field-label" for="gist-token">GitHub Token (permiso gist)</label>
                   <input class="input" id="gist-token" type="password" placeholder="ghp_..." autocomplete="off" />
                 </div>
                 <div>
@@ -146,275 +133,121 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 1: DASHBOARD GENERAL DE LA SEMANA (INICIO) ==================== -->
+        <!-- ==================== TAB 1: DASHBOARD PRINCIPAL (INICIO & SEMANA) ==================== -->
         <section id="view-dashboard" aria-labelledby="title-dashboard">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title" id="title-dashboard">Panorama Semanal · Beaver Creek</h1>
-              <p class="page-desc">Resumen en vivo de tus horas fichadas, cuánto te corresponde cobrar el <strong>jueves en KJUS</strong>, tus <strong>tips de Park Hyatt</strong> y tu agenda día por día.</p>
+          <!-- 1. TARJETA PRINCIPAL: AVISO DEL TURNO DE HOY + BOTÓN GIGANTE DE CHECK-IN / RELOJ ACTIVO -->
+          <div id="dash-checkin-hero"></div>
+
+          <!-- 2. MODO ENFOQUE DE TRABAJO DINÁMICO (ESTILO FOCUS DEL IPHONE: KJUS / HYATT / MOOSE) -->
+          <div id="dash-work-focus-panel"></div>
+
+          <!-- 3. HORAS SEMANALES & PAGOS (3 TARJETAS LIMPIAS) -->
+          <div class="kpi-grid-3" id="dash-kpi-grid"></div>
+
+          <!-- 4. MINI-SCHEDULER / MINI-CALENDARIO SEMANAL VISUAL -->
+          <div class="mini-sched-card">
+            <div class="mini-sched-head">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="icon-pill" id="btn-dash-prev-wk" aria-label="Semana anterior">&larr;</button>
+                <strong id="dash-week-label" style="font-size:0.9375rem;">Esta Semana</strong>
+                <button type="button" class="icon-pill" id="btn-dash-next-wk" aria-label="Semana siguiente">&rarr;</button>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="icon-pill" id="btn-dash-today-wk">Hoy</button>
+                <button type="button" class="icon-pill" id="btn-dash-go-jan6">Desde 6 Ene</button>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" data-open-backfill="kjus">+ Cargar días anteriores KJUS</button>
-              <button type="button" class="btn btn-sm" data-open-backfill="hyatt">+ Cargar turno / tip Hyatt</button>
-            </div>
+            <div class="mini-sched-grid" id="dash-mini-scheduler"></div>
+            <div class="mini-sched-detail" id="dash-mini-day-detail"></div>
           </div>
 
-          <!-- HERO FICHADOR EN VIVO DE BOLSILLO -->
-          <div id="dash-live-punch-box"></div>
-
-          <!-- 4 TARJETAS KPI DE LA SEMANA -->
-          <div class="kpi-grid" id="dash-kpi-grid"></div>
-
-          <!-- NAVEGADOR DE SEMANA ADAPTADO 100% A CELULAR -->
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" id="btn-dash-prev-wk">&larr;</button>
-              <strong id="dash-week-label" style="font-size:0.96875rem;">Esta Semana</strong>
-              <button type="button" class="btn btn-sm" id="btn-dash-next-wk">&rarr;</button>
-              <button type="button" class="btn btn-sm" id="btn-dash-today-wk">Hoy</button>
+          <!-- 5. NOTAS, TRÁMITES Y AVISOS SINCRONIZADOS (HR, BANCO, PERSONAL) -->
+          <div class="surface surface-pad" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+              <div>
+                <h2 class="section-title" style="margin:0;">Avisos &amp; Pendientes (HR, Banco, Trámites)</h2>
+                <p style="font-size:0.8125rem;color:var(--muted);">Anotá qué tenés que hacer y ponelo como alarma real en tu iPhone.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-open-task-modal">+ Nuevo aviso</button>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" id="btn-dash-go-jan6">Ver rutina desde 6 Ene &rarr;</button>
-            </div>
+            <div id="dash-tasks-list"></div>
           </div>
 
-          <!-- Tira táctil de 7 días para celular -->
-          <div class="mobile-week-strip" id="dash-week-strip"></div>
-
-          <!-- Lista combinada Agenda + Horas Reales Fichadas de la Semana -->
-          <div class="dash-week-list" id="dash-week-cards"></div>
-
-          <!-- Accesos rápidos inferiores para celular -->
-          <div class="paper-block" style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-            <span style="font-size:0.84375rem;color:var(--ink-soft);"><strong>Atajos rápidos en tienda y hotel:</strong></span>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" class="btn btn-sm" id="btn-dash-quick-size">Buscar talle KJUS / Vail</button>
-              <button type="button" class="btn btn-sm" id="btn-dash-payroll-export">Copiar planilla horas KJUS (EN)</button>
-              <button type="button" class="btn btn-sm" id="btn-dash-dl-ics">Bajar alarmas -1 día (.ics)</button>
-            </div>
+          <!-- 6. ATAJOS GRANDES Y LIMPIOS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px;">
+            <button type="button" class="btn" data-open-shift-modal="kjus">+ Cargar día anterior</button>
+            <button type="button" class="btn" id="btn-dash-quick-size">Buscar talle KJUS / Vail</button>
+            <button type="button" class="btn" id="btn-dash-payroll-export">Copiar horas KJUS (EN)</button>
+            <button type="button" class="btn" id="btn-dash-dl-ics">Alarmas turnos (-1 día)</button>
           </div>
         </section>
 
-        <!-- ==================== TAB 2: FICHADOR CASERO, DÍAS ANTERIORES, TIPS HYATT & COBRO JUEVES ==================== -->
+        <!-- ==================== TAB 2: HORAS & PAGO DE LOS JUEVES (LIMPIO, SIN FORMULARIOS ABIERTOS) ==================== -->
         <section id="view-tracker" class="hidden" aria-labelledby="title-tracker">
           <div class="page-header">
             <div>
-              <h1 class="page-title" id="title-tracker">Contador de Horas, Tips &amp; Capturas</h1>
-              <p class="page-desc">Check-In, Break-In, Break-Out y Check-Out para cuando no anda el sistema en <strong>KJUS</strong> o <strong>Park Hyatt</strong>, carga de días anteriores, control de tips de compañeros con capturas y liquidación de los jueves.</p>
+              <h1 class="page-title" id="title-tracker">Mis Horas &amp; Pago de los Jueves</h1>
+              <p class="page-desc">Contador semanal limpio para <strong>KJUS</strong> (cobro cada jueves) y <strong>Park Hyatt</strong> (horas + foto de tips del día cuando no anda el sistema).</p>
             </div>
-            <div class="segmented" role="group" aria-label="Sección del contador de horas">
-              <button type="button" class="seg-btn" data-trk-view="clock" aria-pressed="true">Fichar &amp; Cargar Días</button>
-              <button type="button" class="seg-btn" data-trk-view="payday" aria-pressed="false">Pago Jueves &amp; Liquidación</button>
-              <button type="button" class="seg-btn" data-trk-view="history" aria-pressed="false">Base de Registros &amp; Fotos</button>
+            <button type="button" class="btn btn-primary" data-open-shift-modal="kjus">+ Cargar día anterior / manual</button>
+          </div>
+
+          <!-- Reloj activo también accesible acá -->
+          <div id="tracker-checkin-hero"></div>
+
+          <!-- Resumen limpio de Cobro de los Jueves (KJUS) + Park Hyatt -->
+          <div class="paper-block" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <div>
+                <label class="field-label" for="pay-cycle-mode">Ciclo semanal KJUS (paga Jueves)</label>
+                <select class="select" id="pay-cycle-mode">
+                  <option value="mon-sun" selected>Lunes a Domingo</option>
+                  <option value="sun-sat">Domingo a Sábado</option>
+                  <option value="thu-wed">Jueves a Miércoles</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="tax-est-pct">Ver monto</label>
+                <select class="select mono" id="tax-est-pct">
+                  <option value="0" selected>Bruto exacto (Recibo)</option>
+                  <option value="15">Neto est. (-15% taxes)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-copy-kjus-payroll">Copiar planilla KJUS (EN)</button>
+              <button type="button" class="btn btn-sm" id="btn-copy-hyatt-payroll">Copiar planilla Hyatt (EN)</button>
             </div>
           </div>
 
-          <!-- SUB-VISTA A: RELOJ EN VIVO + CARGAR DÍAS ANTERIORES + CALCULADORA TIPS HYATT -->
-          <div id="trk-subview-clock">
-            <div id="tracker-live-punch-box"></div>
+          <div id="payday-summary-panels"></div>
 
-            <div class="split-grid" style="margin-top:0;">
-              <!-- FORMULARIO CARGAR DÍAS ANTERIORES / TURNO MANUAL + CAPTURAS -->
-              <div class="surface surface-pad" id="backfill-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                  <h2 class="section-title" id="bf-form-title" style="margin:0;">Cargar horas (día anterior o turno manual)</h2>
-                  <button type="button" class="btn btn-sm hidden" id="btn-bf-cancel-edit">Cancelar edición</button>
-                </div>
-
-                <div class="form-grid">
-                  <div>
-                    <label class="field-label" for="bf-job">Trabajo</label>
-                    <select class="select" id="bf-job">
-                      <option value="kjus" selected>KJUS · Boutique ($26/h · paga Jueves)</option>
-                      <option value="hyatt">Park Hyatt · IRD ($17/h + Tips)</option>
-                      <option value="moose">Blue Moose Pizza ($16/h + Tips)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-date">Fecha del turno</label>
-                    <input class="input mono" id="bf-date" type="date" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-sys-status">Estado en el sistema oficial</label>
-                    <select class="select" id="bf-sys-status">
-                      <option value="pending_system" selected>Falta en sistema / Sistema caído</option>
-                      <option value="in_system">Ya cargado en sistema oficial</option>
-                      <option value="paid">Ya cobrado ✓</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="form-grid" style="margin-top:11px;">
-                  <div>
-                    <label class="field-label" for="bf-in">Check-In (Entrada)</label>
-                    <input class="input mono" id="bf-in" type="time" value="09:45" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-out">Check-Out (Salida)</label>
-                    <input class="input mono" id="bf-out" type="time" value="19:00" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-break-in">Break-In (opcional)</label>
-                    <input class="input mono" id="bf-break-in" type="time" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-break-out">Break-Out (opcional)</label>
-                    <input class="input mono" id="bf-break-out" type="time" />
-                  </div>
-                </div>
-
-                <div class="form-grid" style="margin-top:11px;">
-                  <div>
-                    <label class="field-label" for="bf-break-mins">Minutos de break sin pago</label>
-                    <input class="input mono" id="bf-break-mins" type="number" min="0" step="5" value="0" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-direct-hours">O horas netas directas (opcional)</label>
-                    <input class="input mono" id="bf-direct-hours" type="number" min="0" step="0.25" placeholder=" Auto por Check-In/Out" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-rate">Tarifa $/hora de este turno</label>
-                    <input class="input mono" id="bf-rate" type="number" min="0" step="0.5" value="26" />
-                  </div>
-                </div>
-
-                <!-- BLOQUE TIPS & COMPAÑEROS (ESPECIAL PARK HYATT / MOOSE) -->
-                <div class="paper-block" style="margin-top:13px;" id="bf-tips-panel">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-                    <strong style="font-size:0.875rem;">Control de Tips &amp; Reparto con Compañeros (Park Hyatt / IRD)</strong>
-                    <span class="mono" style="font-size:0.75rem;color:var(--accent);" id="bf-live-preview">$0.00</span>
-                  </div>
-                  <div class="form-grid">
-                    <div>
-                      <label class="field-label" for="bf-tips-exp">Tips que deberían tocarme ($)</label>
-                      <input class="input mono" id="bf-tips-exp" type="number" min="0" step="1" value="0" />
-                    </div>
-                    <div>
-                      <label class="field-label" for="bf-tips-rec">Tips que ya recibí ($)</label>
-                      <input class="input mono" id="bf-tips-rec" type="number" min="0" step="1" value="0" />
-                    </div>
-                    <div>
-                      <label class="field-label" for="bf-coworker">Compañero/a que debe pasar tips</label>
-                      <input class="input" id="bf-coworker" type="text" placeholder="Ej: Sarah / Pool IRD mañana" />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="form-grid" style="margin-top:11px;">
-                  <div>
-                    <label class="field-label" for="bf-note">Nota / Detalle (ej. falla sistema, mesas, nro orden)</label>
-                    <input class="input" id="bf-note" type="text" placeholder="Ej: Sistema fichada caído · avisé a manager" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="bf-photos">Adjuntar captura o foto comprobante</label>
-                    <input class="input" id="bf-photos" type="file" accept="image/*" multiple style="padding-top:8px;" />
-                  </div>
-                </div>
-
-                <div class="proof-strip" id="bf-pending-thumbs"></div>
-
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
-                  <button type="button" class="btn btn-primary" id="btn-save-timelog">Guardar en mi base de horas</button>
-                  <button type="button" class="btn btn-sm" id="btn-save-and-prevday">Guardar y pasar al día anterior (-1d)</button>
-                </div>
-              </div>
-
-              <!-- CALCULADORA RÁPIDA DE TIPS IRD HYATT + RESUMEN PENDIENTES -->
-              <div style="display:grid;gap:16px;align-content:start;">
-                <div class="surface surface-pad">
-                  <h2 class="section-title" style="margin-top:0;">Calculadora rápida de reparto Tips (Hyatt IRD)</h2>
-                  <p style="font-size:0.84375rem;color:var(--ink-soft);margin-bottom:12px;">
-                    Calculá al segundo cuánto te deberían pasar tus compañeros según el pool total de propinas del turno o tus ventas, y pasalo con 1 clic al registro del día.
-                  </p>
-                  <div class="form-grid">
-                    <div>
-                      <label class="field-label" for="tc-pool">Pool total de tips del turno ($)</label>
-                      <input class="input mono" id="tc-pool" type="number" min="0" step="5" value="240" />
-                    </div>
-                    <div>
-                      <label class="field-label" for="tc-people">Personas / partes en el turno</label>
-                      <input class="input mono" id="tc-people" type="number" min="1" step="0.5" value="3" />
-                    </div>
-                    <div>
-                      <label class="field-label" for="tc-my-pct">% tuyo (100% = parte igual)</label>
-                      <input class="input mono" id="tc-my-pct" type="number" min="10" max="200" step="5" value="100" />
-                    </div>
-                    <div>
-                      <label class="field-label" for="tc-already">Ya me dieron en mano/Zelle ($)</label>
-                      <input class="input mono" id="tc-already" type="number" min="0" step="5" value="0" />
-                    </div>
-                  </div>
-                  <div class="pitch-quote" id="tc-output" style="margin-top:12px;"></div>
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-apply-tip-calc" style="margin-top:10px;">Pasar estos números al formulario del turno</button>
-                </div>
-
-                <!-- ÚLTIMAS 5 FICHADAS CARGADAS -->
-                <div class="surface surface-pad">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h3 style="font-size:1rem;">Últimos turnos registrados</h3>
-                    <button type="button" class="btn btn-sm" data-trk-view="history">Ver todos &rarr;</button>
-                  </div>
-                  <div id="recent-logs-mini"></div>
-                </div>
-              </div>
-            </div>
+          <!-- Historial limpio de turnos y fotos -->
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px;">
+            <h2 class="section-title" style="margin:0;">Turnos registrados &amp; fotos guardadas</h2>
+            <button type="button" class="btn btn-sm" data-open-shift-modal="hyatt">+ Subir turno / foto Hyatt</button>
           </div>
-
-          <!-- SUB-VISTA B: CONTADOR DE PAGO DE LOS JUEVES (KJUS) & LIQUIDACIÓN HYATT -->
-          <div id="trk-subview-payday" class="hidden">
-            <div class="paper-block" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-                <div>
-                  <label class="field-label" for="pay-cycle-mode">Corte de semana para el pago del Jueves (KJUS)</label>
-                  <select class="select" id="pay-cycle-mode" style="height:36px;">
-                    <option value="mon-sun" selected>Lunes a Domingo (se paga el Jueves sig.)</option>
-                    <option value="sun-sat">Domingo a Sábado (se paga el Jueves sig.)</option>
-                    <option value="thu-wed">Jueves a Miércoles (cierra Mié · paga Jue)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="tax-est-pct">Descuento impuestos est. (0% = Bruto exacto)</label>
-                  <select class="select mono" id="tax-est-pct" style="height:36px;">
-                    <option value="0" selected>0% · Ver Bruto exacto (Paystub)</option>
-                    <option value="14">~14% · Neto estimado en bolsillo</option>
-                    <option value="18">~18% · Neto estimado conservador</option>
-                  </select>
-                </div>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-copy-kjus-payroll">Copiar reporte KJUS en inglés (Payroll)</button>
-                <button type="button" class="btn btn-sm" id="btn-copy-hyatt-payroll">Copiar reporte Hyatt + Tips (HR)</button>
-              </div>
-            </div>
-
-            <div id="payday-summary-panels"></div>
+          <div class="filter-bar">
+            <button type="button" class="chip" data-log-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" class="chip" data-log-filter="kjus" aria-pressed="false">KJUS</button>
+            <button type="button" class="chip" data-log-filter="hyatt" aria-pressed="false">Park Hyatt</button>
+            <button type="button" class="chip" data-log-filter="pending_system" aria-pressed="false">Sin sistema</button>
+            <button type="button" class="chip" data-log-filter="with_photo" aria-pressed="false">Con foto</button>
           </div>
-
-          <!-- SUB-VISTA C: HISTORIAL COMPLETO DE HORAS, TIPS & GALERÍA DE CAPTURAS -->
-          <div id="trk-subview-history" class="hidden">
-            <div class="filter-bar">
-              <button type="button" class="chip" data-log-filter="all" aria-pressed="true">Todos los registros</button>
-              <button type="button" class="chip" data-log-filter="kjus" aria-pressed="false">Solo KJUS</button>
-              <button type="button" class="chip" data-log-filter="hyatt" aria-pressed="false">Solo Park Hyatt</button>
-              <button type="button" class="chip" data-log-filter="pending_system" aria-pressed="false">Falta pasar al sistema</button>
-              <button type="button" class="chip" data-log-filter="tips_owed" aria-pressed="false">Me deben pasar Tips</button>
-              <button type="button" class="chip" data-log-filter="with_photo" aria-pressed="false">Con captura/foto</button>
-            </div>
-            <div class="surface surface-pad">
-              <div id="full-history-list"></div>
-            </div>
+          <div class="surface surface-pad">
+            <div id="full-history-list"></div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3: CALENDARIO VISUAL MENSUAL & SEMANAL ==================== -->
+        <!-- ==================== TAB 3: CALENDARIO COMPLETO (MES & SEMANA POR HORA) ==================== -->
         <section id="view-schedule" class="hidden" aria-labelledby="title-schedule">
           <div class="page-header">
             <div>
-              <h1 class="page-title" id="title-schedule">Calendario &amp; Plan de Turnos</h1>
-              <p class="page-desc">Mirá tu mes completo adaptado a celular o escritorio y tu semana hora por hora antes del 5 de enero y <strong>desde el 6 de enero</strong> (sin Blue Moose).</p>
+              <h1 class="page-title" id="title-schedule">Calendario Completo &amp; Opciones</h1>
+              <p class="page-desc">Cómo queda tu mes y tu semana antes del 5 de enero y <strong>desde el 6 de enero</strong> (sin Blue Moose).</p>
             </div>
-            <div class="segmented" role="group" aria-label="Etapa de temporada">
-              <button type="button" class="seg-btn" data-phase="phase1" aria-pressed="true">Hasta 5 Ene (con Moose)</button>
+            <div class="segmented" role="group" aria-label="Etapa">
+              <button type="button" class="seg-btn" data-phase="phase1" aria-pressed="true">Hasta 5 Ene (Moose)</button>
               <button type="button" class="seg-btn" data-phase="phase2" aria-pressed="false">Desde 6 Ene (Hyatt + KJUS)</button>
             </div>
           </div>
@@ -422,17 +255,17 @@
           <div class="ledger-strip tabular" id="schedule-ledger"></div>
 
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-            <div class="segmented" role="group" aria-label="Formato de calendario">
-              <button type="button" class="seg-btn" data-sched-view="month" aria-pressed="true">Calendario del Mes</button>
+            <div class="segmented" role="group" aria-label="Vista">
+              <button type="button" class="seg-btn" data-sched-view="month" aria-pressed="true">Mes</button>
               <button type="button" class="seg-btn" data-sched-view="weekgrid" aria-pressed="false">Semana por Hora</button>
-              <button type="button" class="seg-btn" data-sched-view="options" aria-pressed="false">6 Opciones &amp; Editar</button>
+              <button type="button" class="seg-btn" data-sched-view="options" aria-pressed="false">6 Opciones</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;color:var(--ink-soft);cursor:pointer;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84375rem;cursor:pointer;">
                 <input type="checkbox" id="chk-day-before" checked />
-                <span>Aviso -1 día (24h)</span>
+                <span>Aviso -1 día</span>
               </label>
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;color:var(--ink-soft);cursor:pointer;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84375rem;cursor:pointer;">
                 <input type="checkbox" id="chk-hyatt-break" />
                 <span>-30m break Hyatt</span>
               </label>
@@ -442,14 +275,13 @@
 
           <div class="paper-block hidden" id="shift-editor" style="margin-bottom:14px;"></div>
 
-          <!-- Calendario Mensual (Compacto sin scroll lateral en Celular + Detallado en Escritorio) -->
           <div id="sched-subview-month" class="surface">
             <div class="cal-toolbar">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;">
-                <div class="segmented" role="group" aria-label="Mes a visualizar">
+                <div class="segmented">
                   <button type="button" class="seg-btn" data-cal-month="season" aria-pressed="true">27 Dic – 30 Ene</button>
-                  <button type="button" class="seg-btn" data-cal-month="jan-post" aria-pressed="false">Desde 6 Ene (Sin Moose)</button>
-                  <button type="button" class="seg-btn" data-cal-month="feb" aria-pressed="false">Febrero 2027</button>
+                  <button type="button" class="seg-btn" data-cal-month="jan-post" aria-pressed="false">Desde 6 Ene</button>
+                  <button type="button" class="seg-btn" data-cal-month="feb" aria-pressed="false">Febrero</button>
                 </div>
                 <span class="mono" style="font-size:0.75rem;color:var(--ink-soft);" id="month-totals-pill"></span>
               </div>
@@ -460,24 +292,17 @@
                 <span class="legend-item"><span class="legend-swatch swatch-julia"></span>Julia</span>
               </div>
             </div>
-
-            <!-- Grilla compacta nativa para celular (7 columnas que entran en 390px) -->
             <div class="mobile-month-grid" id="mobile-month-box"></div>
-
-            <!-- Inspector detallado del día seleccionado -->
             <div class="day-inspector" id="month-day-inspector"></div>
-
-            <!-- Grilla amplia editorial para escritorio -->
             <div class="desktop-month-wrap cal-scroll-box" id="month-calendar-box"></div>
           </div>
 
-          <!-- Semana por Hora (06:00 a 22:00) -->
           <div id="sched-subview-weekgrid" class="surface hidden">
             <div class="cal-toolbar">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                <button type="button" class="btn btn-sm" id="btn-prev-week">&larr;</button>
+                <button type="button" class="icon-pill" id="btn-prev-week">&larr;</button>
                 <strong id="weekgrid-title" style="font-size:0.90625rem;">Semana</strong>
-                <button type="button" class="btn btn-sm" id="btn-next-week">&rarr;</button>
+                <button type="button" class="icon-pill" id="btn-next-week">&rarr;</button>
                 <button type="button" class="btn btn-sm" id="btn-jump-w-p1">Hasta 5 Ene</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btn-jump-w-p2">Desde 6 Ene</button>
               </div>
@@ -486,40 +311,26 @@
             <div class="cal-scroll-box" id="week-timegrid-box"></div>
           </div>
 
-          <!-- 6 Opciones + Lista Editable -->
           <div id="sched-subview-options" class="hidden">
             <div class="options-grid" id="all-options-cards"></div>
-            <h2 class="section-title">Edición rápida por día</h2>
+            <h2 class="section-title">Editar bloques de la semana</h2>
             <div class="hairline-list" id="week-matrix"></div>
           </div>
 
-          <!-- Tarifas base & Alarmas -->
-          <div class="split-grid">
-            <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">Tarifas base ($/h), tips promedio y alarmas</h2>
-              <div class="form-grid tabular">
+          <details class="surface size-guide-details">
+            <summary class="size-guide-summary">
+              <span>Configurar tarifas por hora ($26 KJUS / $17 Hyatt), tips promedio y Telegram</span>
+              <span class="tag">Abrir</span>
+            </summary>
+            <div class="size-guide-body">
+              <div class="form-grid tabular" style="margin-top:14px;">
+                <div><label class="field-label" for="rate-hyatt">Park Hyatt ($/h)</label><input class="input mono" id="rate-hyatt" type="number" step="0.5" /></div>
+                <div><label class="field-label" for="tips-hyatt">Tips prom. Hyatt ($)</label><input class="input mono" id="tips-hyatt" type="number" step="5" /></div>
+                <div><label class="field-label" for="rate-kjus">KJUS ($/h)</label><input class="input mono" id="rate-kjus" type="number" step="0.5" /></div>
+                <div><label class="field-label" for="rate-moose">Blue Moose ($/h)</label><input class="input mono" id="rate-moose" type="number" step="0.5" /></div>
+                <div><label class="field-label" for="tips-moose">Tips prom. Moose ($)</label><input class="input mono" id="tips-moose" type="number" step="5" /></div>
                 <div>
-                  <label class="field-label" for="rate-hyatt">Park Hyatt ($/h)</label>
-                  <input class="input mono" id="rate-hyatt" type="number" step="0.5" min="0" />
-                </div>
-                <div>
-                  <label class="field-label" for="tips-hyatt">Tips est. Hyatt ($/turno)</label>
-                  <input class="input mono" id="tips-hyatt" type="number" step="5" min="0" />
-                </div>
-                <div>
-                  <label class="field-label" for="rate-kjus">KJUS ($/h)</label>
-                  <input class="input mono" id="rate-kjus" type="number" step="0.5" min="0" />
-                </div>
-                <div>
-                  <label class="field-label" for="rate-moose">Blue Moose ($/h)</label>
-                  <input class="input mono" id="rate-moose" type="number" step="0.5" min="0" />
-                </div>
-                <div>
-                  <label class="field-label" for="tips-moose">Tips est. Moose ($/turno)</label>
-                  <input class="input mono" id="tips-moose" type="number" step="5" min="0" />
-                </div>
-                <div>
-                  <label class="field-label" for="alarm-lead">2° aviso antes de entrar</label>
+                  <label class="field-label" for="alarm-lead">2° aviso antes del turno</label>
                   <select class="select mono" id="alarm-lead">
                     <option value="60">60 min antes</option>
                     <option value="45">45 min antes</option>
@@ -528,90 +339,76 @@
                 </div>
               </div>
               <p style="margin-top:12px;font-size:0.8125rem;color:var(--ink-soft);" id="phase-insight-note"></p>
-            </div>
-
-            <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">Avisos 1 día antes (iPhone / Google Calendar / Telegram)</h2>
-              <div class="form-grid">
-                <div>
-                  <label class="field-label" for="tg-token">Telegram Bot Token (opcional)</label>
-                  <input class="input" id="tg-token" type="password" placeholder="123456:ABC..." autocomplete="off" />
-                </div>
-                <div>
-                  <label class="field-label" for="tg-chat">Telegram Chat ID</label>
-                  <input class="input mono" id="tg-chat" type="text" placeholder="Ej: 987654321" />
-                </div>
+              <div class="form-grid" style="margin-top:12px;">
+                <div><label class="field-label" for="tg-token">Telegram Bot Token</label><input class="input" id="tg-token" type="password" placeholder="Opcional" /></div>
+                <div><label class="field-label" for="tg-chat">Telegram Chat ID</label><input class="input mono" id="tg-chat" type="text" placeholder="Opcional" /></div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-dl-ics-2">Descargar .ics (Aviso -1 día)</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-dl-ics-2">Descargar .ics (Turnos + Avisos -1d)</button>
                 <button type="button" class="btn btn-sm" id="btn-send-telegram">Mandar mañana a Telegram</button>
               </div>
             </div>
-          </div>
+          </details>
         </section>
 
-        <!-- ==================== TAB 4: PUESTO KJUS (STOCK RÁPIDO VAIL + CATÁLOGO & COMPARADOR + TALLES) ==================== -->
+        <!-- ==================== TAB 4: KJUS & STOCK VAIL ==================== -->
         <section id="view-kjus" class="hidden" aria-labelledby="title-kjus">
           <div class="page-header">
             <div>
               <h1 class="page-title" id="title-kjus">KJUS Beaver Creek &amp; Stock Vail</h1>
-              <p class="page-desc">Consulta rápida de talles y pedidos a Vail Lionshead (sincronizado gratis en GitHub cada mañana), catálogo de 24 prendas con foto, comparador multi-prenda y guía de talles.</p>
+              <p class="page-desc">Acceso rápido a talles y pedidos a Vail Lionshead, catálogo con fotos, comparador de cualquier prenda y guía de talles abajo.</p>
             </div>
-            <div class="segmented" role="group" aria-label="Modo KJUS">
+            <div class="segmented">
               <button type="button" class="seg-btn" data-kjus-mode="stock" aria-pressed="true">Stock Rápido &amp; Vail</button>
-              <button type="button" class="seg-btn" data-kjus-mode="catalog" aria-pressed="false">Catálogo &amp; Comparador (24)</button>
+              <button type="button" class="seg-btn" data-kjus-mode="catalog" aria-pressed="false">Catálogo &amp; Comparador</button>
             </div>
           </div>
 
-          <!-- MODO KJUS 1: STOCK RÁPIDO & COLA DE PEDIDOS A VAIL -->
           <div id="kjus-subview-stock">
-            <div class="surface surface-pad" style="margin-bottom:18px;">
+            <div class="surface surface-pad" style="margin-bottom:16px;">
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                <h2 class="section-title" style="margin:0;">Acceso rápido: ver talles y colores de una prenda</h2>
+                <h2 class="section-title" style="margin:0;">Ver rápido talles y colores de una prenda</h2>
                 <span class="tag tag-green" id="live-sync-stamp">GitHub Sync Gratis · 08:00 AM</span>
               </div>
               <div class="form-grid">
                 <div>
-                  <label class="field-label" for="quick-stock-search">Buscar por nombre o SKU</label>
-                  <input class="input" id="quick-stock-search" type="search" placeholder="Ej: Capture, Formula Pant, Bib, K01134..." />
+                  <label class="field-label" for="quick-stock-search">Buscar modelo o SKU</label>
+                  <input class="input" id="quick-stock-search" type="search" placeholder="Ej: Capture, Pant, Bib, K01134..." />
                 </div>
                 <div>
-                  <label class="field-label" for="quick-stock-select">O elegí la prenda directo</label>
+                  <label class="field-label" for="quick-stock-select">O elegir de la lista</label>
                   <select class="select" id="quick-stock-select"></select>
                 </div>
                 <div>
-                  <label class="field-label" for="quick-size-filter">Filtrar por talle buscado</label>
+                  <label class="field-label" for="quick-size-filter">Filtrar talle</label>
                   <select class="select mono" id="quick-size-filter">
                     <option value="all" selected>Todos los talles</option>
-                    <option value="48">EU 48 (Hombre S / 32")</option>
-                    <option value="50">EU 50 (Hombre M / 34")</option>
-                    <option value="52">EU 52 (Hombre L / 36" Reg)</option>
-                    <option value="54">EU 54 (Hombre XL / 38")</option>
-                    <option value="56">EU 56 (Hombre XXL / 40")</option>
-                    <option value="36">EU 36 (Mujer S / US 4–6)</option>
-                    <option value="38">EU 38 (Mujer M / US 8)</option>
-                    <option value="40">EU 40 (Mujer L / US 10)</option>
+                    <option value="48">EU 48 (S / 32")</option>
+                    <option value="50">EU 50 (M / 34")</option>
+                    <option value="52">EU 52 (L / 36" Reg)</option>
+                    <option value="54">EU 54 (XL / 38")</option>
+                    <option value="56">EU 56 (XXL / 40")</option>
+                    <option value="36">EU 36 (Mujer S)</option>
+                    <option value="38">EU 38 (Mujer M)</option>
+                    <option value="40">EU 40 (Mujer L)</option>
                   </select>
                 </div>
               </div>
               <div id="quick-lookup-result"></div>
             </div>
 
-            <div class="surface surface-pad" style="margin-bottom:18px;">
+            <div class="surface surface-pad" style="margin-bottom:16px;">
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-                <h2 class="section-title" style="margin:0;">Lista para pedir / reservar en Vail Lionshead</h2>
+                <h2 class="section-title" style="margin:0;">Pedidos / Reservas a Vail Lionshead</h2>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail · (970) 476-7633</a>
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-copy-vail-batch">Copiar pedido en inglés</button>
+                  <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail</a>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-copy-vail-batch">Copiar pedido EN</button>
                 </div>
               </div>
               <div class="form-grid" style="margin-bottom:12px;">
+                <div><label class="field-label" for="vq-prod">Prenda</label><select class="select" id="vq-prod"></select></div>
                 <div>
-                  <label class="field-label" for="vq-prod">Prenda que falta en BC</label>
-                  <select class="select" id="vq-prod"></select>
-                </div>
-                <div>
-                  <label class="field-label" for="vq-size">Talle &amp; Largo</label>
+                  <label class="field-label" for="vq-size">Talle</label>
                   <select class="select mono" id="vq-size">
                     <option value="48 Reg (S)">48 Reg (S)</option>
                     <option value="50 Reg (M)">50 Reg (M)</option>
@@ -625,59 +422,35 @@
                     <option value="40 Reg (Women L)">40 Reg (Women L)</option>
                   </select>
                 </div>
-                <div>
-                  <label class="field-label" for="vq-color">Color visto en kjus.com</label>
-                  <input class="input" id="vq-color" type="text" placeholder="Ej: Malt / Kjus Navy" />
-                </div>
-                <div>
-                  <label class="field-label" for="vq-guest">Guest / Motivo</label>
-                  <input class="input" id="vq-guest" type="text" placeholder="Ej: Hold for John" />
-                </div>
+                <div><label class="field-label" for="vq-color">Color</label><input class="input" id="vq-color" type="text" placeholder="Ej: Malt / Navy" /></div>
+                <div><label class="field-label" for="vq-guest">Guest / Nota</label><input class="input" id="vq-guest" type="text" placeholder="Hold for..." /></div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
                 <button type="button" class="btn btn-sm btn-primary" id="btn-add-vail-queue">+ Sumar a pedidos Vail</button>
-                <a class="btn btn-sm" id="btn-open-selected-kjus" href="https://www.kjus.com/us/en/" target="_blank" rel="noopener">Verificar SKU en kjus.com &nearr;</a>
+                <a class="btn btn-sm" id="btn-open-selected-kjus" href="https://www.kjus.com/us/en/" target="_blank" rel="noopener">Ver SKU en kjus.com &nearr;</a>
               </div>
               <div class="hairline-list" id="vail-queue-list"></div>
             </div>
 
-            <details class="paper-block" style="margin-bottom:18px;">
-              <summary style="cursor:pointer;font-weight:600;font-size:0.875rem;">
-                ¿Cómo hace GitHub la sincronización diaria gratis? (Tocar para ver)
-              </summary>
-              <p style="margin-top:8px;font-size:0.84375rem;color:var(--ink-soft);">
-                GitHub Actions ejecuta automáticamente <code>scripts/sync-kjus-stock.mjs</code> todas las mañanas a las 08:00 AM de Colorado con costo <strong>$0</strong> (minutos gratuitos ilimitados en repositorios públicos de GitHub Pages), actualizando colores y talles en <code>kjus-live-stock.json</code> sin que tu compu esté encendida.
-              </p>
-            </details>
-
-            <h2 class="section-title" style="margin-top:0;">Mapa rápido de las 24 prendas</h2>
             <div class="hairline-list" id="stock-matrix-list"></div>
           </div>
 
-          <!-- MODO KJUS 2: CATÁLOGO FOTOGRÁFICO, COMPARADOR MULTI-PRENDA & GUÍA DE TALLES ABAJO -->
           <div id="kjus-subview-catalog" class="hidden">
-            <div class="paper-block" style="margin-bottom:16px;">
+            <div class="paper-block" style="margin-bottom:14px;">
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                <strong style="font-size:0.875rem;">Comparar por categoría (camperas, pantalones, midlayers, mujer, golf):</strong>
+                <strong style="font-size:0.875rem;">Comparar camperas, pantalones, midlayers, mujer o golf:</strong>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-sm" id="btn-open-custom-compare">Comparación libre</button>
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-new-prod">+ Agregar prenda</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-new-prod">+ Prenda</button>
                 </div>
               </div>
               <div class="filter-bar" style="margin-bottom:0;" id="compare-presets-bar"></div>
             </div>
 
-            <div class="surface surface-pad hidden" id="new-prod-drawer" style="margin-bottom:18px;">
-              <h2 class="section-title" style="margin-top:0;">Sumar prenda al catálogo</h2>
+            <div class="surface surface-pad hidden" id="new-prod-drawer" style="margin-bottom:16px;">
               <div class="form-grid">
-                <div>
-                  <label class="field-label" for="np-name">Nombre</label>
-                  <input class="input" id="np-name" type="text" placeholder="Ej: Men's Freelite Jacket" />
-                </div>
-                <div>
-                  <label class="field-label" for="np-sku">SKU / Código</label>
-                  <input class="input mono" id="np-sku" type="text" placeholder="K01..." />
-                </div>
+                <div><label class="field-label" for="np-name">Nombre</label><input class="input" id="np-name" type="text" /></div>
+                <div><label class="field-label" for="np-sku">SKU</label><input class="input mono" id="np-sku" type="text" /></div>
                 <div>
                   <label class="field-label" for="np-cat">Categoría</label>
                   <select class="select" id="np-cat">
@@ -687,41 +460,17 @@
                     <option value="golf">Golf</option>
                   </select>
                 </div>
-                <div>
-                  <label class="field-label" for="np-price">Precio USD</label>
-                  <input class="input mono" id="np-price" type="number" placeholder="1299" />
-                </div>
-                <div>
-                  <label class="field-label" for="np-warmth">Abrigo (1–5)</label>
-                  <select class="select" id="np-warmth">
-                    <option value="1">1 · Shell 3L</option>
-                    <option value="2">2 · Liviano</option>
-                    <option value="3" selected>3 · Medio versátil</option>
-                    <option value="4">4 · Alto</option>
-                    <option value="5">5 · Máximo</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="np-img">URL Foto (opcional)</label>
-                  <input class="input" id="np-img" type="url" placeholder="https://..." />
-                </div>
+                <div><label class="field-label" for="np-price">Precio USD</label><input class="input mono" id="np-price" type="number" /></div>
+                <div><label class="field-label" for="np-warmth">Abrigo (1–5)</label><input class="input mono" id="np-warmth" type="number" min="1" max="5" value="3" /></div>
+                <div><label class="field-label" for="np-img">URL Foto</label><input class="input" id="np-img" type="url" /></div>
               </div>
               <div class="form-grid" style="margin-top:10px;">
-                <div>
-                  <label class="field-label" for="np-ins">Aislamiento / Membrana</label>
-                  <input class="input" id="np-ins" type="text" placeholder="Dermizax EV + Graphene..." />
-                </div>
-                <div>
-                  <label class="field-label" for="np-diff">Diferencia clave (ES)</label>
-                  <input class="input" id="np-diff" type="text" placeholder="Qué la distingue..." />
-                </div>
-                <div>
-                  <label class="field-label" for="np-pitch">Pitch corto (EN)</label>
-                  <input class="input" id="np-pitch" type="text" placeholder="Four-way stretch across every layer..." />
-                </div>
+                <div><label class="field-label" for="np-ins">Tecnología</label><input class="input" id="np-ins" type="text" /></div>
+                <div><label class="field-label" for="np-diff">Diferencia (ES)</label><input class="input" id="np-diff" type="text" /></div>
+                <div><label class="field-label" for="np-pitch">Pitch (EN)</label><input class="input" id="np-pitch" type="text" /></div>
               </div>
-              <div style="display:flex;gap:8px;margin-top:14px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-save-new-prod">Guardar prenda</button>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-save-new-prod">Guardar</button>
                 <button type="button" class="btn btn-sm" id="btn-cancel-new-prod">Cancelar</button>
               </div>
             </div>
@@ -729,56 +478,48 @@
             <div class="surface compare-drawer hidden" id="compare-container"></div>
 
             <div style="margin-bottom:10px;">
-              <input class="input" id="catalog-search" type="search" placeholder="Buscar modelo, SKU, pantalón, midlayer, Loro Piana, golf..." />
+              <input class="input" id="catalog-search" type="search" placeholder="Buscar modelo, SKU, pantalón, midlayer, golf..." />
             </div>
             <div class="filter-bar">
-              <button type="button" class="chip" data-cat="spotlight5" aria-pressed="true">Las 5 Clave Hombre</button>
+              <button type="button" class="chip" data-cat="spotlight5" aria-pressed="true">5 Clave Hombre</button>
               <button type="button" class="chip" data-cat="all" aria-pressed="false">Todas (24)</button>
               <button type="button" class="chip" data-cat="men-ski" aria-pressed="false">Hombre Ski</button>
               <button type="button" class="chip" data-cat="women-ski" aria-pressed="false">Mujer Ski</button>
               <button type="button" class="chip" data-cat="midlayers-pants" aria-pressed="false">Pantalones &amp; Capas</button>
               <button type="button" class="chip" data-cat="golf" aria-pressed="false">Golf</button>
             </div>
-
             <div class="hairline-list" id="catalog-list"></div>
 
-            <h2 class="section-title">Diccionario Técnico KJUS en 15 segundos</h2>
+            <h2 class="section-title">Diccionario Técnico KJUS</h2>
             <div class="hairline-list" id="tech-list"></div>
           </div>
 
-          <!-- OPCIÓN DESPLEGABLE ABAJO DE KJUS: GUÍA DE TALLES & LARGOS (36 REGULAR -> EU 52) -->
           <details class="surface size-guide-details" id="size-guide-collapsible">
             <summary class="size-guide-summary">
-              <div>
-                <span>Guía rápida de talles y largos KJUS (ej: «36 Regular» &rarr; EU 52 Regular)</span>
-                <div style="font-size:0.78125rem;font-weight:400;color:var(--muted);margin-top:2px;">Regla pantalones hombre: Cintura US + 16 = Talle EU (32&rarr;48 · 34&rarr;50 · 36&rarr;52 · 38&rarr;54). Tocar para desplegar.</div>
-              </div>
-              <span class="tag">Abrir / Cerrar</span>
+              <span>Guía de talles KJUS (ej: «36 Regular» &rarr; EU 52 Regular)</span>
+              <span class="tag">Abrir</span>
             </summary>
             <div class="size-guide-body">
               <div class="form-grid" style="margin:14px 0;">
                 <div>
-                  <label class="field-label" for="sz-type">Qué busca el cliente</label>
+                  <label class="field-label" for="sz-type">Prenda</label>
                   <select class="select" id="sz-type">
-                    <option value="men-pant" selected>Pantalón Hombre (cintura US 30"–42")</option>
-                    <option value="men-jacket">Campera / Midlayer Hombre (saco US)</option>
-                    <option value="women">Mujer Campera o Pantalón (US 2–14)</option>
+                    <option value="men-pant" selected>Pantalón Hombre (US 30"–42")</option>
+                    <option value="men-jacket">Campera Hombre (Saco US)</option>
+                    <option value="women">Mujer (US 2–14)</option>
                   </select>
                 </div>
+                <div><label class="field-label" for="sz-val">Talle US</label><select class="select mono" id="sz-val"></select></div>
                 <div>
-                  <label class="field-label" for="sz-val">Talle US habitual</label>
-                  <select class="select mono" id="sz-val"></select>
-                </div>
-                <div>
-                  <label class="field-label" for="sz-len">Altura / Largo</label>
+                  <label class="field-label" for="sz-len">Largo</label>
                   <select class="select" id="sz-len">
-                    <option value="regular" selected>Regular (H 5'9"–6'0" / M 5'5"–5'8")</option>
-                    <option value="short">Short (H &lt;5'8" / M &lt;5'4")</option>
-                    <option value="long">Long (H 6'1"+ / M 5'9"+)</option>
+                    <option value="regular" selected>Regular</option>
+                    <option value="short">Short</option>
+                    <option value="long">Long</option>
                   </select>
                 </div>
               </div>
-              <div class="fit-answer" id="sz-calculator-output" style="margin-bottom:16px;"></div>
+              <div class="fit-answer" id="sz-calculator-output" style="margin-bottom:14px;"></div>
               <div class="split-grid" style="margin-top:0;">
                 <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-pants"></table></div>
                 <div style="overflow-x:auto;"><table class="size-table tabular" id="tbl-men-jackets"></table></div>
@@ -791,14 +532,14 @@
           </details>
         </section>
 
-        <!-- ==================== TAB 5: SALES COACH & 18 SERVICIOS VIP MUNDIALES ==================== -->
+        <!-- ==================== TAB 5: SALES COACH & 18 SERVICIOS VIP ==================== -->
         <section id="view-sales" class="hidden" aria-labelledby="title-sales">
           <div class="page-header">
             <div>
               <h1 class="page-title" id="title-sales">Sales Coach &amp; Servicios VIP (EN)</h1>
-              <p class="page-desc">18 servicios de hospitalidad de lujo mundial (agua en altura, valet de casco/bolsas, probador suizo, bag-hold, tarjeta de talles), 22 prácticas interactivas con audio y 26 guiones.</p>
+              <p class="page-desc">18 servicios reales de tiendas de lujo mundiales (agua en altura, valet de casco/bolsas, bag-hold, tarjeta de talles), 22 prácticas interactivas y 26 guiones con audio.</p>
             </div>
-            <div class="segmented" role="group" aria-label="Modo Sales Coach">
+            <div class="segmented">
               <button type="button" class="seg-btn" data-sales-mode="services" aria-pressed="true">Servicios VIP (18)</button>
               <button type="button" class="seg-btn" data-sales-mode="practice" aria-pressed="false">Práctica (22)</button>
               <button type="button" class="seg-btn" data-sales-mode="matcher" aria-pressed="false">Asistente Vivo</button>
@@ -807,9 +548,6 @@
           </div>
 
           <div id="sales-subview-services">
-            <div class="paper-block" style="margin-bottom:14px;font-size:0.84375rem;color:var(--ink-soft);">
-              <strong>15 de estos 18 servicios cuestan $0 y dependen solo de vos:</strong> ofrecer agua, recibir casco/guantes/bolsas detrás del mostrador, cuidar al acompañante, armar el probador con un midlayer fino, guardarles bolsas mientras almuerzan, anotar su talle EU en tu tarjeta y acompañarlos a la puerta al estilo <em>Omotenashi</em>.
-            </div>
             <div class="filter-bar">
               <button type="button" class="chip" data-srv-moment="all" aria-pressed="true">Todos (18)</button>
               <button type="button" class="chip" data-srv-moment="hospitality" aria-pressed="false">1. Al Entrar (Agua)</button>
@@ -826,37 +564,33 @@
               <button type="button" class="chip" data-prac-cat="all" aria-pressed="true">Todos (22)</button>
               <button type="button" class="chip" data-prac-cat="hospitality" aria-pressed="false">Bienvenida &amp; Agua</button>
               <button type="button" class="chip" data-prac-cat="sizing-tech" aria-pressed="false">Talles &amp; Tecnología</button>
-              <button type="button" class="chip" data-prac-cat="closing-vip" aria-pressed="false">Objeciones &amp; Cierre VIP</button>
+              <button type="button" class="chip" data-prac-cat="closing-vip" aria-pressed="false">Cierre VIP</button>
             </div>
             <div class="surface surface-pad" id="practice-stage"></div>
           </div>
 
           <div id="sales-subview-matcher" class="hidden">
             <div class="surface surface-pad">
-              <h2 class="section-title" style="margin-top:0;">Recomendador rápido con el guest enfrente</h2>
               <div class="form-grid">
                 <div>
-                  <label class="field-label" for="gm-gender">Para quién busca</label>
-                  <select class="select" id="gm-gender">
-                    <option value="men">Hombre (Men's)</option>
-                    <option value="women">Mujer (Women's)</option>
-                  </select>
+                  <label class="field-label" for="gm-gender">Guest</label>
+                  <select class="select" id="gm-gender"><option value="men">Hombre</option><option value="women">Mujer</option></select>
                 </div>
                 <div>
-                  <label class="field-label" for="gm-climate">Clima / Sensibilidad al frío</label>
+                  <label class="field-label" for="gm-climate">Clima / Frío</label>
                   <select class="select" id="gm-climate">
                     <option value="cold-sensitive">Viene de calor (FL/TX/MX) o sufre frío</option>
-                    <option value="runs-hot">Esquía fuerte y transpira mucho</option>
-                    <option value="balanced">Quiere equipo versátil todo terreno</option>
-                    <option value="vip-luxury">VIP · Loro Piana / Cashmere / tope</option>
+                    <option value="runs-hot">Esquía fuerte y transpira</option>
+                    <option value="balanced">Equipo versátil</option>
+                    <option value="vip-luxury">VIP · Loro Piana / Cashmere</option>
                   </select>
                 </div>
                 <div>
-                  <label class="field-label" for="gm-golf">Contexto extra</label>
+                  <label class="field-label" for="gm-golf">Contexto</label>
                   <select class="select" id="gm-golf">
-                    <option value="yes">Juega Golf en su ciudad</option>
-                    <option value="lunch">Se va a almorzar por el Village</option>
-                    <option value="no">Solo Ski + Pantalón / Midlayer</option>
+                    <option value="yes">Juega Golf</option>
+                    <option value="lunch">Va a almorzar al Village</option>
+                    <option value="no">Solo Ski</option>
                   </select>
                 </div>
               </div>
@@ -865,18 +599,16 @@
           </div>
 
           <div id="sales-subview-library" class="hidden">
-            <div style="margin-bottom:10px;">
-              <input class="input" id="sales-search" type="search" placeholder="Buscar frase (ej: water, bags, 36, pant, golf, Vail)..." />
-            </div>
+            <div style="margin-bottom:10px;"><input class="input" id="sales-search" type="search" placeholder="Buscar frase (water, bags, 36, pant, golf, Vail)..." /></div>
             <div class="filter-bar">
               <button type="button" class="chip" data-stage="all" aria-pressed="true">Todos (26)</button>
-              <button type="button" class="chip" data-stage="hospitality" aria-pressed="false">Servicios VIP &amp; Agua</button>
+              <button type="button" class="chip" data-stage="hospitality" aria-pressed="false">Servicios VIP</button>
               <button type="button" class="chip" data-stage="openers" aria-pressed="false">Saludo</button>
               <button type="button" class="chip" data-stage="connection" aria-pressed="false">Conectar</button>
-              <button type="button" class="chip" data-stage="pivot" aria-pressed="false">Talles &amp; Probar</button>
+              <button type="button" class="chip" data-stage="pivot" aria-pressed="false">Talles</button>
               <button type="button" class="chip" data-stage="value" aria-pressed="false">Diferencias</button>
-              <button type="button" class="chip" data-stage="upsell" aria-pressed="false">Conjunto &amp; Golf</button>
-              <button type="button" class="chip" data-stage="objections" aria-pressed="false">Cierre &amp; Vail</button>
+              <button type="button" class="chip" data-stage="upsell" aria-pressed="false">Golf</button>
+              <button type="button" class="chip" data-stage="objections" aria-pressed="false">Cierre</button>
             </div>
             <div class="hairline-list" id="sales-scripts-list"></div>
           </div>
@@ -884,45 +616,199 @@
       </div>
     </main>
 
-    <!-- Barra inferior nativa de 5 pestañas en iPhone -->
+    <!-- Barra inferior nativa iPhone -->
     <nav class="bottom-nav" aria-label="Navegación móvil">
       <button type="button" class="bottom-tab" data-nav="dashboard" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-        <span>Semana</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+        <span>Inicio</span>
       </button>
       <button type="button" class="bottom-tab" data-nav="tracker">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Fichador</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Horas</span>
       </button>
       <button type="button" class="bottom-tab" data-nav="schedule">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-        <span>Calendario</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        <span>Agenda</span>
       </button>
       <button type="button" class="bottom-tab" data-nav="kjus">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
         <span>KJUS</span>
       </button>
       <button type="button" class="bottom-tab" data-nav="sales">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Sales VIP</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Sales</span>
       </button>
     </nav>
   </div>
 
-  <!-- Visor pantalla completa de capturas / comprobantes -->
-  <div class="lightbox hidden" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Visor de captura">
-    <div class="lightbox-inner">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <strong id="lb-caption" style="font-size:0.90625rem;">Comprobante guardado</strong>
-        <button type="button" class="btn btn-sm" id="btn-lb-close">Cerrar</button>
+  <!-- ==================== MODAL 1 (BAJO DEMANDA): CARGAR DÍA ANTERIOR / CIERRE DE TURNO + FOTO DE TIPS ==================== -->
+  <div class="sheet-backdrop hidden" id="shift-modal" role="dialog" aria-modal="true" aria-labelledby="bf-form-title">
+    <div class="sheet-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <h2 style="font-size:1.1875rem;" id="bf-form-title">Cargar turno / horas</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-shift-modal">Cerrar</button>
       </div>
-      <img class="lightbox-img" id="lb-img" src="./icon.svg" alt="Captura adjunta" />
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <a class="btn btn-sm btn-primary" id="btn-lb-download" href="./icon.svg" download="comprobante-beaver-creek.jpg">Descargar imagen</a>
-        <button type="button" class="btn btn-sm" id="btn-lb-delete">Eliminar esta captura</button>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="bf-job">Trabajo</label>
+          <select class="select" id="bf-job">
+            <option value="kjus" selected>KJUS ($26/h · paga Jueves)</option>
+            <option value="hyatt">Park Hyatt ($17/h + Tips)</option>
+            <option value="moose">Blue Moose ($16/h + Tips)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="bf-date">Fecha</label>
+          <input class="input mono" id="bf-date" type="date" />
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top:12px;">
+        <div>
+          <label class="field-label" for="bf-in">Check-In (Entrada)</label>
+          <input class="input mono" id="bf-in" type="time" value="09:45" />
+        </div>
+        <div>
+          <label class="field-label" for="bf-out">Check-Out (Salida)</label>
+          <input class="input mono" id="bf-out" type="time" value="19:00" />
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top:12px;">
+        <div>
+          <label class="field-label" for="bf-break-mins">Break sin pago (min)</label>
+          <input class="input mono" id="bf-break-mins" type="number" min="0" step="5" value="0" />
+        </div>
+        <div>
+          <label class="field-label" for="bf-direct-hours">O horas directas (opcional)</label>
+          <input class="input mono" id="bf-direct-hours" type="number" min="0" step="0.25" placeholder="Automático" />
+        </div>
+      </div>
+
+      <!-- Tips simples + Foto (sin calculadora ni reparto complejo) -->
+      <div class="paper-block" style="margin-top:14px;display:grid;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:0.90625rem;">Foto comprobante &amp; Tips del día (Hyatt / Moose)</strong>
+          <span class="mono" style="font-size:0.84375rem;color:var(--accent);font-weight:600;" id="bf-live-preview">$0.00</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="bf-tips-rec">Tips del día ($ opcional)</label>
+            <input class="input mono" id="bf-tips-rec" type="number" min="0" step="1" value="0" />
+          </div>
+          <div>
+            <label class="field-label" for="bf-sys-status">Estado en sistema</label>
+            <select class="select" id="bf-sys-status">
+              <option value="pending_system" selected>Falta en sistema / Caído</option>
+              <option value="in_system">Ya está en sistema</option>
+              <option value="paid">Ya cobrado ✓</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="btn" style="width:100%;cursor:pointer;">
+            <span>Subir foto de tips o captura del día</span>
+            <input id="bf-photos" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+          <div class="proof-strip" id="bf-pending-thumbs"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="field-label" for="bf-note">Nota rápida (opcional)</label>
+        <input class="input" id="bf-note" type="text" placeholder="Ej: Cierre del día / sistema offline" />
+      </div>
+
+      <input type="hidden" id="bf-rate" value="26" />
+
+      <div style="display:grid;gap:8px;margin-top:16px;">
+        <button type="button" class="btn btn-giant btn-primary" id="btn-save-timelog">Guardar turno</button>
+        <button type="button" class="btn btn-sm" id="btn-save-and-prevday">Guardar y cargar el día anterior (-1 día)</button>
       </div>
     </div>
   </div>
+
+  <!-- ==================== MODAL 2: NUEVO AVISO / PENDIENTE (HR, BANCO, TRÁMITES) ==================== -->
+  <div class="sheet-backdrop hidden" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="sheet-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <h2 style="font-size:1.1875rem;" id="task-modal-title">Nuevo aviso / recordatorio</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-task-modal">Cerrar</button>
+      </div>
+
+      <div class="filter-bar" style="margin-bottom:12px;">
+        <button type="button" class="chip" data-task-preset="Recursos Humanos (HR)|Ir a hablar a HR|hyatt">HR / Recursos Humanos</button>
+        <button type="button" class="chip" data-task-preset="Banco|Ir al banco antes de que cierre|personal">Ir al Banco</button>
+        <button type="button" class="chip" data-task-preset="Payroll KJUS|Revisar horas del jueves en KJUS|kjus">Horas KJUS</button>
+        <button type="button" class="chip" data-task-preset="Personal|Recordatorio personal|personal">Personal</button>
+      </div>
+
+      <div style="display:grid;gap:12px;">
+        <div>
+          <label class="field-label" for="tk-title">Qué tenés que hacer</label>
+          <input class="input" id="tk-title" type="text" placeholder="Ej: Ir a HR del Hyatt a llevar captura / Ir al banco" />
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="tk-cat">Categoría / Trabajo</label>
+            <select class="select" id="tk-cat">
+              <option value="hyatt">Park Hyatt / HR</option>
+              <option value="kjus">KJUS</option>
+              <option value="bank">Banco / Papeles</option>
+              <option value="personal" selected>Personal</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="tk-lead">Cuándo sonarme aviso</label>
+            <select class="select" id="tk-lead">
+              <option value="1440" selected>1 día antes + 30 min antes</option>
+              <option value="120">2 horas antes</option>
+              <option value="30">30 minutos antes</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="tk-date">Fecha</label>
+            <input class="input mono" id="tk-date" type="date" />
+          </div>
+          <div>
+            <label class="field-label" for="tk-time">Hora</label>
+            <input class="input mono" id="tk-time" type="time" value="15:15" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="tk-note">Detalle o nota</label>
+          <input class="input" id="tk-note" type="text" placeholder="Ej: Apenas salgo a las 3 PM pasar por la oficina" />
+        </div>
+      </div>
+
+      <div style="display:grid;gap:8px;margin-top:16px;">
+        <button type="button" class="btn btn-giant btn-primary" id="btn-save-task-with-alarm">Guardar y activar alarma en iPhone</button>
+        <button type="button" class="btn btn-sm" id="btn-save-task-only">Solo guardar en mi lista sincronizada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visor pantalla completa de fotos -->
+  <div class="lightbox hidden" id="photo-lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <strong id="lb-caption" style="font-size:0.90625rem;">Foto guardada</strong>
+        <button type="button" class="btn btn-sm" id="btn-lb-close">Cerrar</button>
+      </div>
+      <img class="lightbox-img" id="lb-img" src="./icon.svg" alt="Foto comprobante" />
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sm btn-primary" id="btn-lb-download" href="./icon.svg" download="foto-turno-beaver-creek.jpg">Descargar</a>
+        <button type="button" class="btn btn-sm" id="btn-lb-delete">Borrar foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas + Video ocultos para el Reloj Flotante Picture-in-Picture en iPhone -->
+  <canvas id="pip-canvas" width="440" height="220" class="hidden"></canvas>
+  <video id="pip-video" muted playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0;"></video>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
