@@ -81,53 +81,81 @@
           <button type="button" class="icon-pill" id="btn-theme-toggle" title="Tema Papel / Noche">
             <span id="theme-label">Noche</span>
           </button>
-          <button type="button" class="icon-pill" id="btn-toggle-iphone-sync" title="Sincronizar iPhone y Nube">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
-            <span class="hide-mobile">Sync</span>
-          </button>
-          <button type="button" class="icon-pill" id="btn-download-ics" style="background:var(--cta);color:var(--cta-ink);border-color:var(--cta);" title="Bajar alarmas al Calendario del iPhone">
+          <button type="button" class="icon-pill" id="btn-toggle-iphone-sync" style="background:var(--cta);color:var(--cta-ink);border-color:var(--cta);" title="Configurar iPhone y Avisos">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span class="hide-mobile">Alarmas</span>
+            <span>Avisos iPhone</span>
           </button>
         </div>
       </header>
 
       <div class="content-wrap">
-        <!-- PANEL DESPLEGABLE: SINCRONIZAR IPHONE & NUBE -->
+        <!-- PANEL PASO A PASO: CONFIGURAR EN IPHONE, AVISOS DE CHECK-IN/OUT & SINCRONIZACIÓN -->
         <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:18px;" aria-labelledby="title-sync">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-            <h2 class="section-title" id="title-sync" style="margin:0;">Sincronizar iPhone, Avisos y Respaldo</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+            <h2 class="section-title" id="title-sync" style="margin:0;">Cómo dejar todo configurado en tu iPhone (3 pasos)</h2>
             <button type="button" class="btn btn-sm" id="btn-close-sync">Cerrar</button>
           </div>
-          <div class="split-grid" style="margin-top:0;">
-            <div style="display:grid;gap:10px;">
-              <p style="font-size:0.875rem;"><strong>1. Reloj siempre visible en iPhone:</strong> cuando hacés <strong>Check-In</strong>, tocá <strong><code>Reloj Flotante iPhone</code></strong> y el cronómetro queda flotando arriba de cualquier otra app en tu pantalla.</p>
-              <p style="font-size:0.875rem;"><strong>2. Pasar tus horas, notas y avisos entre dispositivos:</strong></p>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-copy-sync-url">Copiar link con mis datos</button>
-                <button type="button" class="btn btn-sm" id="btn-export-json-mobile">Guardar respaldo (.json + fotos)</button>
-                <label class="btn btn-sm" style="cursor:pointer;">
-                  <span>Cargar respaldo</span>
-                  <input type="file" id="input-import-json-mobile" accept="application/json" class="hidden" />
-                </label>
-              </div>
+
+          <div style="display:grid;gap:14px;">
+            <div class="paper-block" style="display:grid;gap:8px;">
+              <strong>Paso 1 · Dejarla como App en tu pantalla de inicio</strong>
+              <p style="font-size:0.84375rem;color:var(--ink-soft);">
+                Abrí <code>liamcourtot.github.io/beaver-creek-hub</code> en <strong>Safari</strong> del iPhone &rarr; tocá el botón <strong>Compartir</strong> (abajo al centro) &rarr; <strong>«Agregar a inicio»</strong>.
+              </p>
             </div>
 
             <div class="paper-block" style="display:grid;gap:10px;">
-              <strong>Nube automática (GitHub Gist privado)</strong>
-              <div class="form-grid">
-                <div>
-                  <label class="field-label" for="gist-token">GitHub Token (permiso gist)</label>
-                  <input class="input" id="gist-token" type="password" placeholder="ghp_..." autocomplete="off" />
-                </div>
-                <div>
-                  <label class="field-label" for="gist-id">Gist ID</label>
-                  <input class="input mono" id="gist-id" type="text" placeholder="Auto" />
+              <strong>Paso 2 · Activar los avisos de Turnos + Check-In + Check-Out en el iPhone</strong>
+              <p style="font-size:0.84375rem;color:var(--ink-soft);">
+                Elegí qué avisos querés recibir y tocá el botón negro: tu iPhone los guarda en el Calendario nativo (suenan aunque el teléfono esté bloqueado y traen el link directo para entrar a fichar):
+              </p>
+              <div style="display:grid;gap:8px;font-size:0.875rem;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="chk-ics-1d" checked />
+                  <span><strong>1 día antes</strong> (para saber qué trabajás mañana)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="chk-ics-pre" checked />
+                  <span><strong>45 min antes</strong> de entrar al turno</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="chk-ics-checkin" checked />
+                  <span><strong>Aviso de CHECK-IN</strong> (5 min antes de tu hora de entrada)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="chk-ics-checkout" checked />
+                  <span><strong>Aviso de CHECK-OUT</strong> (justo a la hora de salida para cerrar turno / foto tips)</span>
+                </label>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+                <button type="button" class="btn btn-primary" id="btn-download-ics">Activar estas alarmas en mi iPhone (.ics)</button>
+                <button type="button" class="btn btn-sm" id="btn-enable-web-notif">Permitir notificaciones de la App</button>
+              </div>
+            </div>
+
+            <div class="split-grid" style="margin-top:0;">
+              <div class="paper-block" style="display:grid;gap:8px;">
+                <strong>Paso 3 · Pasar o respaldar tus datos (Compu &harr; iPhone)</strong>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-copy-sync-url">Copiar link con mis datos</button>
+                  <button type="button" class="btn btn-sm" id="btn-export-json-mobile">Guardar respaldo (.json + fotos)</button>
+                  <label class="btn btn-sm" style="cursor:pointer;">
+                    <span>Cargar respaldo</span>
+                    <input type="file" id="input-import-json-mobile" accept="application/json" class="hidden" />
+                  </label>
                 </div>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-cloud-push">Subir a la nube</button>
-                <button type="button" class="btn btn-sm" id="btn-cloud-pull">Traer de la nube</button>
+
+              <div class="paper-block" style="display:grid;gap:8px;">
+                <strong>Nube opcional (GitHub Gist privado)</strong>
+                <div class="form-grid">
+                  <div><label class="field-label" for="gist-token">GitHub Token</label><input class="input" id="gist-token" type="password" placeholder="ghp_..." autocomplete="off" /></div>
+                  <div><label class="field-label" for="gist-id">Gist ID</label><input class="input mono" id="gist-id" type="text" placeholder="Auto" /></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-cloud-push">Subir a la nube</button>
+                  <button type="button" class="btn btn-sm" id="btn-cloud-pull">Traer de la nube</button>
+                </div>
               </div>
             </div>
           </div>

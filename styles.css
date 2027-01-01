@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Beaver Creek Hub v5 — Native-Feel iOS PWA & Editorial Alpine System
+   Beaver Creek Hub v6 — Native-Feel iOS PWA & Editorial Alpine System
    Palette & Typography: Papel (#F2EEE6) · Black Emerald (#172118) · DM Sans / DM Mono
    ========================================================================== */
 
@@ -1419,4 +1419,102 @@ html[data-theme="dark"] .today-pill { color: #172118; }
 .toast.visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* Manual / Retroactive Check-In & Check-Out Controls (v6) */
+.shift-alert-strip.is-due-now {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
+.manual-punch-box {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+}
+
+.checkin-card.is-working .manual-punch-box,
+.checkin-card.is-paused .manual-punch-box {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border-color: var(--line-strong);
+}
+
+.manual-punch-title {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.manual-punch-title strong {
+  color: var(--ink);
+  font-size: 0.84375rem;
+}
+
+.manual-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mini-pill {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mini-pill:active {
+  transform: scale(0.97);
+}
+
+.manual-custom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.manual-time-input {
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  max-width: 100%;
+}
+
+.manual-apply-btn {
+  flex: 1 1 150px;
+  min-height: 42px;
+}
+
+.nudge-callout {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }

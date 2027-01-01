@@ -1,10 +1,11 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_alpine_hub_v5";
-  const LEGACY_KEYS = ["bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
+  const STORAGE_KEY = "bc_alpine_hub_v6";
+  const LEGACY_KEYS = ["bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
   const MEDIA_DB_NAME = "bc_hub_media_db";
   const MEDIA_STORE = "photos";
+  const APP_PUBLIC_URL = "https://liamcourtot.github.io/beaver-creek-hub/";
 
   const DATA = window.BC_HUB_DATA;
   let LIVE_STOCK = { updatedAt: null, items: {} };
@@ -14,6 +15,8 @@
   let activeLightboxPhotoId = null;
   let userPickedPunchJob = false;
   let pipActive = false;
+  let showManualCheckoutPanel = false;
+  const firedReminders = new Set();
 
   const DAYS = [
     { key: "sun", index: 0, name: "Domingo", short: "Dom", letter: "D", hyattOff: true },
@@ -268,21 +271,27 @@
 
   function defaultState() {
     const opts = buildAllOptions();
+    const mt = getMountainNow();
+    const todayPhase = phaseForDate(parseIsoDate(mt.isoToday));
     return {
       theme: "light",
       activeTab: "dashboard",
-      activePhase: "phase1",
+      activePhase: todayPhase,
       focusOverride: "auto", // auto | off | kjus | hyatt | moose
       dashWeekOffset: 0,
-      dashSelectedIso: "2026-12-28",
+      dashSelectedIso: mt.isoToday,
       logFilter: "all",
       payCycleMode: "mon-sun",
       taxEstPct: 0,
+      icsAlert1d: true,
+      icsAlertPre: true,
+      icsAlertCheckin: true,
+      icsAlertCheckout: true,
       livePunch: {
         active: false,
         onBreak: false,
         job: "kjus",
-        dateIso: "2026-12-28",
+        dateIso: mt.isoToday,
         checkInEpoch: null,
         checkInHhmm: "",
         currentBreakStartEpoch: null,
@@ -296,7 +305,7 @@
           id: "tk_sample_1",
           title: "Revisar horas cargadas en KJUS para el pago del jueves",
           cat: "kjus",
-          dateIso: "2026-12-30",
+          dateIso: mt.isoToday,
           timeHhmm: "15:15",
           leadMin: 1440,
           note: "Verificar días anteriores mientras arreglan el sistema",
@@ -304,8 +313,8 @@
         }
       ],
       schedView: "month",
-      calMonth: "season",
-      selectedDateIso: "2026-12-28",
+      calMonth: todayPhase === "phase2" ? "jan-post" : "season",
+      selectedDateIso: mt.isoToday,
       weekOffset: 0,
       kjusMode: "stock",
       salesMode: "services",
@@ -462,6 +471,22 @@
     return (h || 0) * 60 + (m || 0);
   }
 
+  function minutesToHhmm(mins) {
+    const norm = ((Math.round(mins) % 1440) + 1440) % 1440;
+    const h = Math.floor(norm / 60);
+    const m = norm % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function epochFromMountainHhmm(targetHhmm) {
+    const mt = getMountainNow();
+    const targetSec = parseMinutes(targetHhmm) * 60;
+    let diffSec = mt.totalSec - targetSec;
+    if (diffSec < -43200) diffSec += 86400;
+    if (diffSec < 0) diffSec = 0;
+    return Date.now() - diffSec * 1000;
+  }
+
   function formatStopwatch(sec) {
     const s = Math.max(0, Math.floor(sec));
     const hh = Math.floor(s / 3600);
@@ -549,7 +574,7 @@
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone: "America/Denver",
       year: "numeric", month: "2-digit", day: "2-digit",
-      weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
     }).formatToParts(now);
     const map = {};
     parts.forEach((p) => { map[p.type] = p.value; });
@@ -557,9 +582,108 @@
     const dayIdx = wkMap[map.weekday] ?? now.getDay();
     const hour = Number(map.hour === "24" ? 0 : map.hour);
     const minute = Number(map.minute);
+    const second = Number(map.second) || 0;
     const hhmm = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
     const isoToday = `${map.year}-${map.month}-${map.day}`;
-    return { dayIdx, hour, minute, hhmm, totalMin: hour * 60 + minute, isoToday };
+    const totalMin = hour * 60 + minute;
+    return { dayIdx, hour, minute, second, hhmm, totalMin, totalSec: totalMin * 60 + second, isoToday };
+  }
+
+  function detectOverdueCheckoutShift() {
+    if (!state.livePunch.active) return null;
+    const mt = getMountainNow();
+    const todayInfo = shiftsForDate(parseIsoDate(mt.isoToday));
+    const jobShifts = todayInfo.shifts.filter((s) => s.job === state.livePunch.job);
+    for (const s of jobShifts) {
+      const eMin = parseMinutes(s.end);
+      if (mt.totalMin >= eMin + 5 && parseMinutes(state.livePunch.checkInHhmm || mt.hhmm) < eMin) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  function syncNotificationUi() {
+    const btn = document.getElementById("btn-enable-web-notif");
+    if (!btn) return;
+    if ("Notification" in window && Notification.permission === "granted") {
+      btn.textContent = "Notificaciones de App activas ✓";
+      btn.classList.add("btn-green");
+    } else {
+      btn.textContent = "Permitir notificaciones de la App";
+      btn.classList.remove("btn-green");
+    }
+    const c1 = document.getElementById("chk-ics-1d");
+    const cPre = document.getElementById("chk-ics-pre");
+    const cIn = document.getElementById("chk-ics-checkin");
+    const cOut = document.getElementById("chk-ics-checkout");
+    if (c1) c1.checked = state.icsAlert1d !== false;
+    if (cPre) cPre.checked = state.icsAlertPre !== false;
+    if (cIn) cIn.checked = state.icsAlertCheckin !== false;
+    if (cOut) cOut.checked = state.icsAlertCheckout !== false;
+  }
+
+  async function requestWebNotifications() {
+    if (!("Notification" in window)) {
+      showToast("En iPhone: primero agregala a Inicio (Paso 1) o activá las alarmas .ics de al lado");
+      return;
+    }
+    try {
+      const perm = Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+      syncNotificationUi();
+      if (perm === "granted") {
+        new Notification("Avisos de Check-In activos · Beaver Creek", {
+          body: "Te vamos a avisar para hacer Check-In y Check-Out en tus turnos.",
+          icon: "./icon.svg"
+        });
+        showToast("Notificaciones activadas en este dispositivo");
+      } else {
+        showToast("Usá el botón «Activar estas alarmas en mi iPhone (.ics)» para avisos garantizados");
+      }
+    } catch (_) {
+      showToast("Activá las alarmas .ics al lado para que suenen en el Calendario del iPhone");
+    }
+  }
+
+  function checkLiveShiftNotifications() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const mt = getMountainNow();
+    const todayInfo = shiftsForDate(parseIsoDate(mt.isoToday));
+    const todayLogs = logsForDate(mt.isoToday);
+
+    if (!state.livePunch.active) {
+      for (const s of todayInfo.shifts) {
+        if (s.job === "julia") continue;
+        const sMin = parseMinutes(s.start);
+        const alreadyLogged = todayLogs.some((l) => l.job === s.job && Math.abs(parseMinutes(l.checkIn || "00:00") - sMin) < 180);
+        const key = `in_${mt.isoToday}_${s.id}`;
+        if (!alreadyLogged && !firedReminders.has(key) && mt.totalMin >= sMin - 5 && mt.totalMin <= sMin + 25) {
+          firedReminders.add(key);
+          try {
+            new Notification(`⏱ Hora de hacer CHECK-IN · ${JOBS[s.job].short}`, {
+              body: `Turno ${s.start}–${s.end}. Abrí Beaver Creek Hub para fichar (o ajustar tu hora real).`,
+              icon: "./icon.svg"
+            });
+          } catch (_) {}
+        }
+      }
+    } else {
+      const over = detectOverdueCheckoutShift();
+      if (over) {
+        const key = `out_${mt.isoToday}_${over.id}`;
+        if (!firedReminders.has(key)) {
+          firedReminders.add(key);
+          try {
+            new Notification(`⏱ Hacer CHECK-OUT · ${JOBS[over.job].short}`, {
+              body: `Terminó el horario (${over.end}). Cerrá tu turno${over.job === "hyatt" ? " y guardá foto de tus tips." : "."}`,
+              icon: "./icon.svg"
+            });
+          } catch (_) {}
+        }
+      }
+    }
   }
 
   function detectUpcomingShift() {
@@ -689,16 +813,21 @@
     };
   }
 
-  function startLiveCheckIn(optionalJob) {
+  function startLiveCheckIn(optionalJob, customStartHhmm) {
     const mt = getMountainNow();
     const job = optionalJob || state.livePunch.job || detectUpcomingShift().job || "kjus";
+    const cleanCustom = (customStartHhmm || "").trim();
+    const hasCustom = /^\d{2}:\d{2}$/.test(cleanCustom);
+    const startHhmm = hasCustom ? cleanCustom : mt.hhmm;
+    const startEpoch = hasCustom ? epochFromMountainHhmm(startHhmm) : Date.now();
+    showManualCheckoutPanel = false;
     state.livePunch = {
       active: true,
       onBreak: false,
       job,
       dateIso: mt.isoToday,
-      checkInEpoch: Date.now(),
-      checkInHhmm: mt.hhmm,
+      checkInEpoch: startEpoch,
+      checkInHhmm: startHhmm,
       currentBreakStartEpoch: null,
       currentBreakStartHhmm: "",
       breaks: [],
@@ -707,7 +836,11 @@
     state.focusOverride = "auto";
     saveState();
     renderAll();
-    showToast(`CHECK IN activo en ${JOBS[job].short} · Modo ${JOBS[job].short} activado`);
+    showToast(
+      hasCustom && startHhmm !== mt.hhmm
+        ? `CHECK IN en ${JOBS[job].short} configurado desde las ${startHhmm}`
+        : `CHECK IN activo en ${JOBS[job].short} · Modo ${JOBS[job].short} activado`
+    );
   }
 
   function startLiveBreakIn() {
@@ -743,36 +876,59 @@
   }
 
   function adjustLiveCheckInTime(newHhmm) {
-    if (!state.livePunch.active || !newHhmm) return;
-    const mt = getMountainNow();
-    const oldMin = parseMinutes(state.livePunch.checkInHhmm || mt.hhmm);
-    const newMin = parseMinutes(newHhmm);
-    state.livePunch.checkInHhmm = newHhmm;
-    state.livePunch.checkInEpoch = (state.livePunch.checkInEpoch || Date.now()) - ((oldMin - newMin) * 60000);
+    const clean = (newHhmm || "").trim();
+    if (!state.livePunch.active || !/^\d{2}:\d{2}$/.test(clean)) return;
+    state.livePunch.checkInHhmm = clean;
+    state.livePunch.checkInEpoch = epochFromMountainHhmm(clean);
     saveState();
     renderCheckinHeroes();
     updateClockBanner();
-    showToast(`Hora de entrada actualizada a ${newHhmm}`);
+    showToast(`Hora real de entrada actualizada a ${clean}`);
   }
 
-  function finishLiveCheckOut() {
+  function shiftLiveCheckInByMinutes(deltaMinutes) {
+    if (!state.livePunch.active) return;
+    const mt = getMountainNow();
+    const curMin = parseMinutes(state.livePunch.checkInHhmm || mt.hhmm);
+    let nextMin = curMin + Number(deltaMinutes || 0);
+    if (nextMin > mt.totalMin && curMin <= mt.totalMin) nextMin = mt.totalMin;
+    adjustLiveCheckInTime(minutesToHhmm(nextMin));
+  }
+
+  function finishLiveCheckOut(customOutHhmm, customBreakMins) {
     if (!state.livePunch.active) return;
     if (state.livePunch.onBreak) endLiveBreakOut();
 
     const mt = getMountainNow();
     const snap = computeLivePunchSnapshot();
     const lp = state.livePunch;
-    const breakMins = Math.round(snap.breakSec / 60);
-    const netHours = Math.max(0.05, Math.round((snap.netSec / 3600) * 100) / 100);
+    const inHhmm = lp.checkInHhmm || mt.hhmm;
+    const cleanOut = (customOutHhmm || "").trim();
+    const hasCustomOut = /^\d{2}:\d{2}$/.test(cleanOut);
+    const outHhmm = hasCustomOut ? cleanOut : mt.hhmm;
+    const hasCustomBreak = customBreakMins !== undefined && customBreakMins !== null && customBreakMins !== "";
+    const breakMins = hasCustomBreak
+      ? Math.max(0, Number(customBreakMins) || 0)
+      : Math.round(snap.breakSec / 60);
+
+    let netHours = 0;
+    if (hasCustomOut || hasCustomBreak) {
+      let diffMins = parseMinutes(outHhmm) - parseMinutes(inHhmm);
+      if (diffMins < 0) diffMins += 1440;
+      netHours = Math.max(0.05, Math.round((Math.max(3, diffMins - breakMins) / 60) * 100) / 100);
+    } else {
+      netHours = Math.max(0.05, Math.round((snap.netSec / 3600) * 100) / 100);
+    }
     const rate = rateForJob(lp.job);
     const basePay = Math.round(netHours * rate * 100) / 100;
+    showManualCheckoutPanel = false;
 
     const newLog = {
       id: "log_" + Date.now(),
       dateIso: lp.dateIso || mt.isoToday,
       job: lp.job,
-      checkIn: lp.checkInHhmm || mt.hhmm,
-      checkOut: mt.hhmm,
+      checkIn: inHhmm,
+      checkOut: outHhmm,
       breaks: clone(lp.breaks || []),
       breakMins,
       netHours,
@@ -797,11 +953,12 @@
       openShiftModalForEdit(newLog.id);
       showToast(`Turno guardado (${formatHours(netHours)}) — podés subir la foto de tus tips acá`);
     } else {
-      showToast(`Check-Out KJUS guardado: ${formatHours(netHours)} (${formatUsdExact(basePay)})`);
+      showToast(`Check-Out KJUS guardado: ${inHhmm}–${outHhmm} · ${formatHours(netHours)} (${formatUsdExact(basePay)})`);
     }
   }
 
   function buildCheckinHeroHtml() {
+    const mt = getMountainNow();
     const upcoming = detectUpcomingShift();
     if (!state.livePunch.active && !userPickedPunchJob && upcoming.job) {
       state.livePunch.job = upcoming.job;
@@ -811,13 +968,18 @@
     const j = JOBS[lp.job] || JOBS.kjus;
 
     if (!snap.active) {
+      const defaultManualInHhmm = upcoming.isNow && upcoming.shift && upcoming.job === lp.job
+        ? upcoming.shift.start
+        : minutesToHhmm(mt.totalMin - 20);
+
       return `
         <div class="checkin-card">
-          <div class="shift-alert-strip">
+          <div class="shift-alert-strip ${upcoming.isNow ? "is-due-now" : ""}">
             <div>
-              <strong style="color:var(--accent);">${upcoming.isNow ? "● Turno ahora:" : "Aviso de agenda:"}</strong>
+              <strong style="color:var(--accent);">${upcoming.isNow ? "● Deberías fichar:" : "Aviso de turno:"}</strong>
               <span style="margin-left:4px;">${escapeHtml(upcoming.alertText)}</span>
             </div>
+            <button type="button" class="mini-pill" data-open-iphone-setup>Configurar avisos iPhone</button>
           </div>
 
           <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;">
@@ -829,8 +991,33 @@
           </div>
 
           <button type="button" class="btn btn-giant btn-primary" data-action-checkin>
-            CHECK IN · Entrar a ${escapeHtml(j.short)}
+            CHECK IN · Entrar a ${escapeHtml(j.short)} (${mt.hhmm})
           </button>
+
+          <div class="manual-punch-box">
+            <div class="manual-punch-title">
+              <strong>¿Entraste antes y te acordaste recién?</strong>
+              <span>Tocá hace cuánto entraste o poné la hora exacta (ej. 15:20):</span>
+            </div>
+            <div class="manual-quick-row">
+              <button type="button" class="mini-pill" data-checkin-ago="10">Hace 10m</button>
+              <button type="button" class="mini-pill" data-checkin-ago="15">Hace 15m</button>
+              <button type="button" class="mini-pill" data-checkin-ago="20">Hace 20m</button>
+              <button type="button" class="mini-pill" data-checkin-ago="30">Hace 30m</button>
+              <button type="button" class="mini-pill" data-checkin-ago="60">Hace 1h</button>
+            </div>
+            <div class="manual-custom-row">
+              <input type="time" class="mono manual-time-input" data-custom-checkin-input value="${escapeAttr(defaultManualInHhmm)}" aria-label="Hora real de entrada" />
+              <button type="button" class="btn btn-sm btn-primary manual-apply-btn" data-action-checkin-custom>
+                Fichar desde esa hora
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.8125rem;">
+            <span style="color:var(--muted);">¿Turno ya terminado o de otro día?</span>
+            <button type="button" class="mini-pill" data-open-shift-modal="${lp.job}">+ Cargar turno completo</button>
+          </div>
         </div>
       `;
     }
@@ -838,6 +1025,7 @@
     const breaksTxt = (lp.breaks || []).length
       ? `${lp.breaks.reduce((a, b) => a + (b.mins || 0), 0)} min de break`
       : "Sin breaks aún";
+    const overdueShift = detectOverdueCheckoutShift();
 
     return `
       <div class="checkin-card ${snap.onBreak ? "is-paused" : "is-working"}">
@@ -846,11 +1034,14 @@
             <span class="tag ${snap.onBreak ? "tag-warn" : "tag-green"}">${snap.onBreak ? "EN BREAK" : "EN TRABAJO ACTIVO"}</span>
             <strong>${escapeHtml(j.label)}</strong>
           </div>
-          <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.8125rem;">
-            <span>Entrada:</span>
-            <input type="time" class="mono" value="${escapeAttr(lp.checkInHhmm)}" data-adjust-live-in style="border:1px solid var(--line-strong);border-radius:10px;padding:4px 8px;background:var(--surface);color:var(--ink);font-size:16px;" />
-          </label>
+          <span class="mono" style="font-size:0.8125rem;font-weight:600;">Entrada: ${escapeHtml(lp.checkInHhmm)}</span>
         </div>
+
+        ${overdueShift ? `
+          <div class="nudge-callout">
+            ⏱ Ya pasó tu horario de salida (${overdueShift.end}). Si saliste antes, usá «Elegir hora de salida» abajo.
+          </div>
+        ` : ""}
 
         <div class="timer-big-row">
           <div class="timer-digits" data-live-timer>${formatStopwatch(snap.netSec)}</div>
@@ -862,21 +1053,59 @@
           </div>
         </div>
 
+        <div class="manual-punch-box">
+          <div class="manual-punch-title">
+            <strong>¿Entraste antes? Corregir hora real de entrada:</strong>
+          </div>
+          <div class="manual-quick-row">
+            <button type="button" class="mini-pill" data-shift-checkin="-10">-10m</button>
+            <button type="button" class="mini-pill" data-shift-checkin="-15">-15m</button>
+            <button type="button" class="mini-pill" data-shift-checkin="-20">-20m</button>
+            <button type="button" class="mini-pill" data-shift-checkin="-30">-30m</button>
+            <button type="button" class="mini-pill" data-shift-checkin="10">+10m</button>
+          </div>
+          <div class="manual-custom-row">
+            <input type="time" class="mono manual-time-input" value="${escapeAttr(lp.checkInHhmm)}" data-adjust-live-in aria-label="Corregir hora de entrada" />
+            <button type="button" class="btn btn-sm manual-apply-btn" data-apply-live-in>
+              Guardar hora entrada
+            </button>
+          </div>
+        </div>
+
         <div class="live-btn-pair">
           ${snap.onBreak
             ? `<button type="button" class="btn btn-giant btn-green" data-action-breakout>BREAK OUT · Volver</button>`
             : `<button type="button" class="btn btn-giant btn-warn" data-action-breakin>BREAK IN · Descanso</button>`
           }
           <button type="button" class="btn btn-giant btn-primary" data-action-checkout>
-            CHECK OUT · Salir
+            CHECK OUT · Salir ahora
           </button>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;">
-          <button type="button" class="btn btn-sm" id="btn-open-pip-clock">
-            Reloj Flotante en iPhone (Siempre visible)
+        ${showManualCheckoutPanel ? `
+          <div class="manual-punch-box">
+            <div class="manual-punch-title">
+              <strong>¿Saliste antes o tuviste break sin fichar?</strong>
+              <span>Elegí a qué hora saliste realmente para guardar el cálculo exacto:</span>
+            </div>
+            <div class="manual-custom-row">
+              <input type="time" class="mono manual-time-input" data-custom-checkout-input value="${escapeAttr(overdueShift ? overdueShift.end : mt.hhmm)}" aria-label="Hora manual de salida" />
+              <input type="number" class="mono manual-time-input" data-custom-break-mins value="${Math.round(snap.breakSec / 60)}" min="0" step="5" style="width:76px;" title="Minutos de break" aria-label="Minutos de break" />
+              <button type="button" class="btn btn-sm btn-primary manual-apply-btn" data-action-checkout-custom>
+                Cerrar a esa hora
+              </button>
+            </div>
+          </div>
+        ` : ""}
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:2px;">
+          <button type="button" class="btn btn-sm" data-open-pip-clock>
+            Reloj Flotante iPhone
           </button>
-          <button type="button" class="btn btn-sm" data-action-cancel-punch>Cancelar fichada</button>
+          <button type="button" class="btn btn-sm" data-toggle-manual-out>
+            ${showManualCheckoutPanel ? "Ocultar salida manual" : "Elegir hora de salida"}
+          </button>
+          <button type="button" class="btn btn-sm" data-action-cancel-punch>Cancelar</button>
         </div>
       </div>
     `;
@@ -1028,6 +1257,8 @@
     const clockEl = document.getElementById("mt-clock");
     if (clockEl) clockEl.textContent = `${dayObj.short} ${mt.hhmm}`;
 
+    checkLiveShiftNotifications();
+
     const dotEl = document.getElementById("top-live-dot");
     const bannerEl = document.getElementById("next-shift-banner");
     if (!bannerEl) return;
@@ -1114,8 +1345,9 @@
     renderWorkFocusPanel();
 
     const mt = getMountainNow();
-    const baseSun = new Date(2026, 11, 27);
-    const wkStart = new Date(baseSun.getFullYear(), baseSun.getMonth(), baseSun.getDate() + state.dashWeekOffset * 7);
+    const todayObj = parseIsoDate(mt.isoToday);
+    const currentWeekSun = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() - todayObj.getDay());
+    const wkStart = new Date(currentWeekSun.getFullYear(), currentWeekSun.getMonth(), currentWeekSun.getDate() + state.dashWeekOffset * 7);
     const wkEnd = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + 6);
     const wkStartIso = toIsoDate(wkStart);
     const wkEndIso = toIsoDate(wkEnd);
@@ -1872,22 +2104,68 @@
       const [h, m] = (hhmm || "12:00").split(":").map(Number);
       return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`;
     };
-    const start = new Date(2026, 11, 28);
+    const mt = getMountainNow();
+    const start = parseIsoDate(mt.isoToday);
     const lead = Number(state.alarmLeadMin) || 45;
+    const use1d = state.icsAlert1d !== false;
+    const usePre = state.icsAlertPre !== false;
+    const useCheckin = state.icsAlertCheckin !== false;
+    const useCheckout = state.icsAlertCheckout !== false;
+
     const lines = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Beaver Creek Hub//Liam//ES",
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Beaver Creek Hub//Liam v6//ES",
       "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Beaver Creek (Liam)", "X-WR-TIMEZONE:America/Denver"
     ];
 
-    for (let i = 0; i < 62; i++) {
+    for (let i = 0; i < 75; i++) {
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       const info = shiftsForDate(cur);
       info.shifts.forEach((s, idx) => {
         if (s.job === "julia") return;
         const j = JOBS[s.job] || JOBS.kjus;
-        lines.push("BEGIN:VEVENT", `UID:bc-sh-${cur.getTime()}-${idx}@liamcourtot.github.io`, `DTSTAMP:${fmt(new Date(), "12:00")}Z`, `DTSTART;TZID=America/Denver:${fmt(cur, s.start)}`, `DTEND;TZID=America/Denver:${fmt(cur, s.end)}`, `SUMMARY:${j.label} (${s.start}–${s.end})`, `LOCATION:${j.location}`);
-        if (state.alertOneDayBefore) lines.push("BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Mañana: ${j.short} ${s.start}–${s.end}`, "END:VALARM");
-        lines.push("BEGIN:VALARM", `TRIGGER:-PT${lead}M`, "ACTION:DISPLAY", `DESCRIPTION:En ${lead}m entrás a ${j.short}`, "END:VALARM", "END:VEVENT");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:bc-sh-${cur.getTime()}-${idx}@liamcourtot.github.io`,
+          `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+          `DTSTART;TZID=America/Denver:${fmt(cur, s.start)}`,
+          `DTEND;TZID=America/Denver:${fmt(cur, s.end)}`,
+          `SUMMARY:${j.label} (${s.start}–${s.end})`,
+          `LOCATION:${j.location}`,
+          `URL:${APP_PUBLIC_URL}`,
+          `DESCRIPTION:Abrí Beaver Creek Hub para hacer Check-In o ajustar tu hora real: ${APP_PUBLIC_URL}`
+        );
+        if (use1d) {
+          lines.push("BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Mañana trabajás: ${j.short} (${s.start}–${s.end})`, "END:VALARM");
+        }
+        if (usePre) {
+          lines.push("BEGIN:VALARM", `TRIGGER:-PT${lead}M`, "ACTION:DISPLAY", `DESCRIPTION:En ${lead}m entrás a ${j.short} (${s.start})`, "END:VALARM");
+        }
+        if (useCheckin) {
+          lines.push("BEGIN:VALARM", "TRIGGER:-PT5M", "ACTION:DISPLAY", `DESCRIPTION:⏱ HACÉ CHECK-IN EN ${j.short} (${s.start}) — Abrí tu app para fichar`, "END:VALARM");
+        }
+        lines.push("END:VEVENT");
+
+        if (useCheckout) {
+          const outPlus5 = minutesToHhmm(Math.min(1439, parseMinutes(s.end) + 5));
+          const tipsHint = s.job === "hyatt" ? " y guardá foto de tus tips" : "";
+          lines.push(
+            "BEGIN:VEVENT",
+            `UID:bc-out-${cur.getTime()}-${idx}@liamcourtot.github.io`,
+            `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+            `DTSTART;TZID=America/Denver:${fmt(cur, s.end)}`,
+            `DTEND;TZID=America/Denver:${fmt(cur, outPlus5)}`,
+            `SUMMARY:⏱ Hacer CHECK-OUT · ${j.short}`,
+            `LOCATION:${j.location}`,
+            `URL:${APP_PUBLIC_URL}`,
+            `DESCRIPTION:Cerrá tu turno en Beaver Creek Hub${tipsHint}: ${APP_PUBLIC_URL}`,
+            "BEGIN:VALARM",
+            "TRIGGER:PT0M",
+            "ACTION:DISPLAY",
+            `DESCRIPTION:⏱ Hacé CHECK-OUT en ${j.short} ahora${tipsHint}`,
+            "END:VALARM",
+            "END:VEVENT"
+          );
+        }
       });
     }
 
@@ -1895,7 +2173,19 @@
     (state.tasks || []).filter((t) => !t.done).forEach((t) => {
       const d = parseIsoDate(t.dateIso);
       const [h, m] = (t.timeHhmm || "15:15").split(":").map(Number);
-      lines.push("BEGIN:VEVENT", `UID:${t.id}@liamcourtot.github.io`, `DTSTAMP:${fmt(new Date(), "12:00")}Z`, `DTSTART;TZID=America/Denver:${fmt(d, t.timeHhmm)}`, `DTEND;TZID=America/Denver:${fmt(d, `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`)}`, `SUMMARY:${TASK_CAT_LABELS[t.cat] || "Aviso"}: ${t.title}`, `DESCRIPTION:${(t.note || "").replace(/\n/g, " ")}`, "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Mañana: ${t.title}`, "END:VALARM", "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:En 30m: ${t.title}`, "END:VALARM", "END:VEVENT");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${t.id}@liamcourtot.github.io`,
+        `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+        `DTSTART;TZID=America/Denver:${fmt(d, t.timeHhmm)}`,
+        `DTEND;TZID=America/Denver:${fmt(d, `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`)}`,
+        `SUMMARY:${TASK_CAT_LABELS[t.cat] || "Aviso"}: ${t.title}`,
+        `URL:${APP_PUBLIC_URL}`,
+        `DESCRIPTION:${(t.note || "").replace(/\n/g, " ")}`,
+        "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Mañana: ${t.title}`, "END:VALARM",
+        "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:En 30m: ${t.title}`, "END:VALARM",
+        "END:VEVENT"
+      );
     });
 
     lines.push("END:VCALENDAR");
@@ -1903,12 +2193,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "alarmas-beaver-creek-turnos-y-avisos.ics";
+    a.download = "alarmas-beaver-creek-checkin-turnos.ics";
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("Alarmas descargadas (incluye turnos + tus avisos de HR/Banco)");
+    showToast("Alarmas listas — aceptalas en el Calendario de tu iPhone (incluye Check-In y Check-Out)");
   }
 
   // ==================== TAB 4: KJUS & VAIL STOCK ====================
@@ -2342,12 +2632,57 @@
         return;
       }
       if (e.target.closest("[data-action-checkin]")) { startLiveCheckIn(); return; }
+      const agoBtn = e.target.closest("[data-checkin-ago]");
+      if (agoBtn) {
+        const minsAgo = Number(agoBtn.getAttribute("data-checkin-ago")) || 0;
+        const mt = getMountainNow();
+        startLiveCheckIn(undefined, minutesToHhmm(mt.totalMin - minsAgo));
+        return;
+      }
+      const customInBtn = e.target.closest("[data-action-checkin-custom]");
+      if (customInBtn) {
+        const card = customInBtn.closest(".checkin-card");
+        const inp = card?.querySelector("[data-custom-checkin-input]");
+        startLiveCheckIn(undefined, inp?.value || "");
+        return;
+      }
+      const shiftInBtn = e.target.closest("[data-shift-checkin]");
+      if (shiftInBtn) {
+        shiftLiveCheckInByMinutes(Number(shiftInBtn.getAttribute("data-shift-checkin")) || 0);
+        return;
+      }
+      const applyLiveInBtn = e.target.closest("[data-apply-live-in]");
+      if (applyLiveInBtn) {
+        const card = applyLiveInBtn.closest(".checkin-card");
+        const inp = card?.querySelector("[data-adjust-live-in]");
+        if (inp?.value) adjustLiveCheckInTime(inp.value);
+        return;
+      }
       if (e.target.closest("[data-action-breakin]")) { startLiveBreakIn(); return; }
       if (e.target.closest("[data-action-breakout]")) { endLiveBreakOut(); return; }
       if (e.target.closest("[data-action-checkout]")) { finishLiveCheckOut(); return; }
-      if (e.target.closest("#btn-open-pip-clock")) { launchFloatingPipClock(); return; }
+      if (e.target.closest("[data-toggle-manual-out]")) {
+        showManualCheckoutPanel = !showManualCheckoutPanel;
+        renderCheckinHeroes();
+        return;
+      }
+      const customOutBtn = e.target.closest("[data-action-checkout-custom]");
+      if (customOutBtn) {
+        const card = customOutBtn.closest(".checkin-card");
+        const outInp = card?.querySelector("[data-custom-checkout-input]");
+        const brkInp = card?.querySelector("[data-custom-break-mins]");
+        finishLiveCheckOut(outInp?.value || "", brkInp?.value ?? "");
+        return;
+      }
+      if (e.target.closest("[data-open-pip-clock]") || e.target.closest("#btn-open-pip-clock")) { launchFloatingPipClock(); return; }
+      if (e.target.closest("[data-open-iphone-setup]")) {
+        document.getElementById("iphone-sync-drawer")?.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       if (e.target.closest("[data-action-cancel-punch]")) {
         state.livePunch.active = false; state.livePunch.onBreak = false;
+        showManualCheckoutPanel = false;
         document.title = "Beaver Creek Hub · Liam";
         saveState(); renderAll(); showToast("Fichada cancelada");
         return;
@@ -2638,7 +2973,17 @@
     document.getElementById("btn-dash-prev-wk").addEventListener("click", () => { state.dashWeekOffset -= 1; saveState(); renderDashboard(); });
     document.getElementById("btn-dash-next-wk").addEventListener("click", () => { state.dashWeekOffset += 1; saveState(); renderDashboard(); });
     document.getElementById("btn-dash-today-wk").addEventListener("click", () => { state.dashWeekOffset = 0; state.dashSelectedIso = getMountainNow().isoToday; saveState(); renderDashboard(); });
-    document.getElementById("btn-dash-go-jan6").addEventListener("click", () => { state.dashWeekOffset = 2; state.dashSelectedIso = "2027-01-11"; saveState(); renderDashboard(); showToast("Mostrando semana desde el 6 de enero (sin Moose)"); });
+    document.getElementById("btn-dash-go-jan6").addEventListener("click", () => {
+      const mtNow = getMountainNow();
+      const tObj = parseIsoDate(mtNow.isoToday);
+      const curSun = new Date(tObj.getFullYear(), tObj.getMonth(), tObj.getDate() - tObj.getDay());
+      const jan6Sun = new Date(2027, 0, 3);
+      state.dashWeekOffset = Math.round((jan6Sun.getTime() - curSun.getTime()) / (7 * 86400000));
+      state.dashSelectedIso = "2027-01-06";
+      saveState();
+      renderDashboard();
+      showToast("Mostrando semana desde el 6 de enero (sin Moose)");
+    });
     document.getElementById("btn-dash-payroll-export").addEventListener("click", () => copyText(buildFormalPayrollReport("kjus"), "Horas KJUS copiadas en inglés"));
     document.getElementById("btn-dash-dl-ics").addEventListener("click", generateIcsFullSeason);
 
@@ -2681,6 +3026,15 @@
 
     document.getElementById("btn-download-ics").addEventListener("click", generateIcsFullSeason);
     document.getElementById("btn-dl-ics-2").addEventListener("click", generateIcsFullSeason);
+    document.getElementById("btn-enable-web-notif")?.addEventListener("click", requestWebNotifications);
+    [["chk-ics-1d", "icsAlert1d"], ["chk-ics-pre", "icsAlertPre"], ["chk-ics-checkin", "icsAlertCheckin"], ["chk-ics-checkout", "icsAlertCheckout"]].forEach(([id, key]) => {
+      document.getElementById(id)?.addEventListener("change", (e) => {
+        state[key] = e.target.checked;
+        if (key === "icsAlert1d") state.alertOneDayBefore = e.target.checked;
+        saveState();
+        renderSchedule();
+      });
+    });
     document.getElementById("btn-copy-sync-url").addEventListener("click", () => copyText(buildShareSyncUrl(), "Link copiado para tu iPhone"));
     document.getElementById("btn-cloud-push").addEventListener("click", cloudPushGist);
     document.getElementById("btn-cloud-pull").addEventListener("click", cloudPullGist);
@@ -2689,7 +3043,12 @@
     document.getElementById("input-import-json").addEventListener("change", (e) => importFullJsonBackup(e.target.files?.[0]));
     document.getElementById("input-import-json-mobile").addEventListener("change", (e) => importFullJsonBackup(e.target.files?.[0]));
 
-    document.getElementById("chk-day-before").addEventListener("change", (e) => { state.alertOneDayBefore = e.target.checked; saveState(); });
+    document.getElementById("chk-day-before").addEventListener("change", (e) => {
+      state.alertOneDayBefore = e.target.checked;
+      state.icsAlert1d = e.target.checked;
+      saveState();
+      syncNotificationUi();
+    });
     document.getElementById("chk-hyatt-break").addEventListener("change", (e) => { state.deductHyattBreak = e.target.checked; saveState(); renderSchedule(); });
     [["rate-hyatt", "hyatt"], ["tips-hyatt", "hyattTipsPerShift"], ["rate-kjus", "kjus"], ["rate-moose", "moose"], ["tips-moose", "mooseTipsPerShift"]].forEach(([id, key]) => {
       document.getElementById(id).addEventListener("input", (e) => { state.rates[key] = Number(e.target.value) || 0; saveState(); renderAll(); });
@@ -2754,6 +3113,7 @@
 
   function renderAll() {
     applyTheme();
+    syncNotificationUi();
     switchTab(state.activeTab || "dashboard", false);
     renderDashboard();
     renderTrackerTab();

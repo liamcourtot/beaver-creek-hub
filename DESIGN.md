@@ -1,4 +1,4 @@
-# DESIGN.md — Beaver Creek Hub v4 (Mobile-First Editorial Alpine OS)
+# DESIGN.md — Beaver Creek Hub v6 (Mobile-First Editorial Alpine OS)
 
 ## 1. Visual Identity & Direction
 - **Identity:** Personal Beaver Creek Winter 26/27 companion with bespoke twin-peak alpine emblem (`icon.svg` — `Beaver Creek · Liam · Winter 26/27`). Zero external studio brand names in the UI.
@@ -11,7 +11,8 @@
   - `16px` input font size on `< 768px` viewports to eliminate iOS Safari auto-zoom jitter when entering times or tips.
   - Single-row horizontal swipeable `.segmented` and `.filter-bar` pill strips on mobile (`scrollbar-width: none`) so controls never stack into tall ovals.
   - Compact 7-column mobile month grid (`mobile-month-grid`) and 7-day weekly strip (`mobile-week-strip`) fitting `100%` inside `390px` width without horizontal scrolling.
-  - Native 5-tab fixed bottom navigation bar (`Semana`, `Fichador`, `Calendario`, `KJUS`, `Sales VIP`) respecting `env(safe-area-inset-bottom)`.
+  - Native 5-tab fixed bottom navigation bar (`Inicio`, `Horas`, `Calendario`, `KJUS`, `Sales VIP`) respecting `env(safe-area-inset-bottom)` and sticky top bar respecting `env(safe-area-inset-top)` below iPhone Dynamic Island.
+  - Retroactive / manual Check-In & Check-Out controls (`Hace 10m / 15m / 20m / 30m / 1h` + exact `HH:MM` picker both before and during active shifts) plus 3-step iPhone Home Screen + Check-In/Check-Out `.ics` & Web Notification wizard.
 
 ## 3. Color Tokens (Verified >= 4.8:1 Contrast)
 - **Light (`Papel`):** `--paper: #F2EEE6`, `--paper-2: #E9E3D7`, `--surface: #F8F6F1`, `--ink: #172118`, `--ink-soft: #2F3B31`, `--muted: #5B675C`, `--accent: #411112`.
