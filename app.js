@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_alpine_hub_v10";
-  const LEGACY_KEYS = ["bc_alpine_hub_v8", "bc_alpine_hub_v7", "bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
+  const STORAGE_KEY = "bc_alpine_hub_v11";
+  const LEGACY_KEYS = ["bc_alpine_hub_v10", "bc_alpine_hub_v8", "bc_alpine_hub_v7", "bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
   const MEDIA_DB_NAME = "bc_hub_media_db";
   const MEDIA_STORE = "photos";
   const APP_PUBLIC_URL = "https://liamcourtot.github.io/beaver-creek-hub/";
@@ -14,10 +14,10 @@
   let editingLogId = null;
   let activeLightboxPhotoId = null;
   let userPickedPunchJob = false;
-  let pipActive = false;
-  let showPipDock = false;
-  let pipCaptionTrack = null;
-  let pipCaptionCue = null;
+  let lockscreenCardActive = false;
+  let silentWavBlobUrl = null;
+  let lockscreenArtworkPng = null;
+  let lastLockscreenTitle = "";
   let showManualCheckoutPanel = false;
   let dashInlineEditTarget = null; // { iso, shiftId | null, scope: "date" | "template" }
   const firedReminders = new Set();
@@ -297,6 +297,8 @@
       icsPendingSync: false,
       icsSyncedEvents: {},
       dateOverrides: {},
+      autoIosStopwatch: false,
+      iosShortcutConfigured: false,
       livePunch: {
         active: false,
         onBreak: false,
@@ -817,197 +819,199 @@
     return { job: "kjus", shift: null, isNow: false, alertText: "Elegí tu trabajo abajo para hacer Check-In", shortTopText: "Sin turnos próximos" };
   }
 
-  // ==================== REAL H.264 MP4 iOS PICTURE-IN-PICTURE + DRAGGABLE MINI WINDOW ====================
-  function syncPipMp4Video(shouldPlay) {
-    const video = document.getElementById("pip-video");
-    if (!video) return null;
+  // ==================== iOS NOTIFICATION CENTER / LOCK SCREEN CARD & NATIVE LIVE ACTIVITY ====================
+  function getSilentWavBlobUrl() {
+    if (silentWavBlobUrl) return silentWavBlobUrl;
+    const sampleRate = 8000;
+    const seconds = 4;
+    const numSamples = sampleRate * seconds;
+    const dataBytes = numSamples * 2;
+    const buf = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, dataBytes, true);
+    // -90 dBFS (±1 LSB) inaudible dither so iOS AVAudioSession never suppresses MPNowPlayingInfoCenter
+    for (let i = 0; i < numSamples; i++) {
+      view.setInt16(44 + i * 2, (i & 1) ? 1 : -1, true);
+    }
+    silentWavBlobUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    return silentWavBlobUrl;
+  }
+
+  function getLockscreenArtworkPng() {
+    if (lockscreenArtworkPng) return lockscreenArtworkPng;
+    try {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#18191C";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#FF5000";
+      ctx.fillRect(0, 0, 256, 14);
+      ctx.strokeStyle = "#F2EDE4";
+      ctx.lineWidth = 13;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(46, 182);
+      ctx.lineTo(106, 82);
+      ctx.lineTo(142, 140);
+      ctx.lineTo(170, 96);
+      ctx.lineTo(212, 182);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeStyle = "#FF5000";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(58, 206);
+      ctx.lineTo(198, 206);
+      ctx.stroke();
+      lockscreenArtworkPng = c.toDataURL("image/png");
+    } catch (_) {
+      lockscreenArtworkPng = "./icon.svg";
+    }
+    return lockscreenArtworkPng;
+  }
+
+  function getPlannedShiftDurationSec() {
+    const mt = getMountainNow();
+    const todayInfo = shiftsForDate(parseIsoDate(mt.isoToday));
+    const match = todayInfo.shifts.find((s) => s.job === state.livePunch.job);
+    if (match) {
+      return Math.max(3600, Math.round(shiftDurationHours(match) * 3600));
+    }
+    return 8 * 3600;
+  }
+
+  function updateLockscreenMediaSession(forceMetadata) {
+    if (!lockscreenCardActive || !state.livePunch.active || !("mediaSession" in navigator)) return;
     const snap = computeLivePunchSnapshot();
     const job = JOBS[state.livePunch.job] || JOBS.kjus;
-    const targetSec = Math.min(39590, Math.max(0, snap.netSec));
+    const hhmmElapsed = formatStopwatch(snap.netSec).slice(0, 5); // HH:MM
+    const titleStr = `${job.short} · ${hhmmElapsed}h · ${formatUsdExact(snap.livePay)}`;
 
-    if (video.readyState >= 1) {
-      if (Math.abs((video.currentTime || 0) - targetSec) > 1.8) {
-        try { video.currentTime = targetSec; } catch (_) {}
-      }
-      if (!snap.active || snap.onBreak) {
-        if (!video.paused) video.pause();
-      } else if (shouldPlay && video.paused) {
-        const p = video.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      }
-    } else if (shouldPlay) {
-      video.addEventListener("loadedmetadata", () => {
-        try { video.currentTime = computeLivePunchSnapshot().netSec; } catch (_) {}
-        if (state.livePunch.active && !state.livePunch.onBreak) {
-          const p = video.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        }
-      }, { once: true });
-      video.load();
-    }
-
-    // Update live WebVTT caption inside iOS PiP window (shows Job + $USD + Check-In time!)
     try {
-      if (!pipCaptionTrack && typeof video.addTextTrack === "function" && typeof window.VTTCue === "function") {
-        pipCaptionTrack = video.addTextTrack("captions", "Turno", "es");
-        pipCaptionTrack.mode = "showing";
-        pipCaptionCue = new window.VTTCue(0, 39600, "");
-        pipCaptionTrack.addCue(pipCaptionCue);
+      if (forceMetadata || titleStr !== lastLockscreenTitle) {
+        lastLockscreenTitle = titleStr;
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: titleStr,
+          artist: snap.onBreak
+            ? `EN BREAK · Entrada ${state.livePunch.checkInHhmm || "--:--"}`
+            : `En turno desde ${state.livePunch.checkInHhmm || "--:--"} ($${rateForJob(state.livePunch.job)}/h)`,
+          album: "Beaver Creek Hub",
+          artwork: [{ src: getLockscreenArtworkPng(), sizes: "256x256", type: "image/png" }]
+        });
       }
-      if (pipCaptionCue) {
-        pipCaptionCue.text = snap.active
-          ? `${job.short} · ${formatUsdExact(snap.livePay)} · In ${state.livePunch.checkInHhmm || "--:--"}`
-          : "";
+      navigator.mediaSession.playbackState = snap.onBreak ? "paused" : "playing";
+      if (typeof navigator.mediaSession.setPositionState === "function") {
+        const dur = Math.max(snap.netSec + 300, getPlannedShiftDurationSec());
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          playbackRate: snap.onBreak ? 0 : 1,
+          position: Math.min(dur, Math.max(0, snap.netSec))
+        });
       }
     } catch (_) {}
-
-    return video;
   }
 
-  function ensurePipStreamWarm() {
-    return syncPipMp4Video(true);
-  }
-
-  function buildSafariAutopipUrl() {
-    const baseSync = buildShareSyncUrl();
-    const hashIdx = baseSync.indexOf("#");
-    const hashPart = hashIdx >= 0 ? baseSync.slice(hashIdx) : "";
-    return `x-safari-https://liamcourtot.github.io/beaver-creek-hub/?autopip=1${hashPart}`;
-  }
-
-  function syncFloatingClockDock() {
-    const dock = document.getElementById("floating-clock-dock");
-    if (!dock) return;
-    if (!showPipDock || !state.livePunch.active) {
-      dock.classList.add("hidden");
-      return;
-    }
-    dock.classList.remove("hidden");
-    const job = JOBS[state.livePunch.job] || JOBS.kjus;
-    const snap = computeLivePunchSnapshot();
-    const jobLbl = document.getElementById("fcd-job-label");
-    const tEl = document.getElementById("fcd-live-timer");
-    const pEl = document.getElementById("fcd-live-pay");
-    const inEl = document.getElementById("fcd-in-time");
-    if (jobLbl) jobLbl.textContent = snap.onBreak ? `${job.short} · BREAK` : job.short;
-    if (tEl) tEl.textContent = formatStopwatch(snap.netSec);
-    if (pEl) pEl.textContent = formatUsdExact(snap.livePay);
-    if (inEl) inEl.textContent = `In ${state.livePunch.checkInHhmm || "--:--"}`;
-
-    const safariLink = document.getElementById("btn-fcd-safari-pip");
-    if (safariLink) {
-      const isIosStandalone = Boolean(window.navigator && window.navigator.standalone);
-      if (isIosStandalone && !pipActive) {
-        safariLink.href = buildSafariAutopipUrl();
-        safariLink.classList.remove("hidden");
-      } else {
-        safariLink.classList.add("hidden");
-      }
-    }
-  }
-
-  function tryRequestNativePipSync(video) {
-    if (!video) return false;
+  function bindMediaSessionHandlersOnce() {
+    if (!("mediaSession" in navigator) || bindMediaSessionHandlersOnce._done) return;
+    bindMediaSessionHandlersOnce._done = true;
     try {
-      if (document.pictureInPictureElement) {
-        document.exitPictureInPicture().catch(() => {});
-        pipActive = false;
-        return true;
-      }
-      if (video.webkitPresentationMode === "picture-in-picture") {
-        video.webkitSetPresentationMode("inline");
-        pipActive = false;
-        return true;
-      }
-      // 1. Native iOS Safari / WebKit H.264 MP4 Picture-in-Picture (real iOS floating mini-window!)
-      if (typeof video.webkitSupportsPresentationMode === "function" && video.webkitSupportsPresentationMode("picture-in-picture")) {
-        video.webkitSetPresentationMode("picture-in-picture");
-        pipActive = true;
-        syncFloatingClockDock();
-        showToast("Mini ventana iOS activada — podés salir a cualquier app");
-        return true;
-      }
-      // 2. Standard Picture-in-Picture API
-      if (typeof video.requestPictureInPicture === "function" && video.readyState >= 1) {
-        video.requestPictureInPicture()
-          .then(() => {
-            pipActive = true;
-            syncFloatingClockDock();
-            showToast("Mini ventana flotante activada — podés salir a otras apps");
-          })
-          .catch(() => {});
-        return true;
-      }
+      navigator.mediaSession.setActionHandler("pause", () => {
+        if (state.livePunch.active && !state.livePunch.onBreak) startLiveBreakIn();
+        // Keep silent audio alive so card remains visible on Lock Screen during break!
+        const aud = document.getElementById("lockscreen-silent-audio");
+        if (aud && lockscreenCardActive) aud.play().catch(() => {});
+      });
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (state.livePunch.active && state.livePunch.onBreak) endLiveBreakOut();
+        const aud = document.getElementById("lockscreen-silent-audio");
+        if (aud && lockscreenCardActive) aud.play().catch(() => {});
+      });
     } catch (_) {}
-    return false;
   }
 
-  function launchFloatingPipClock() {
+  function startLockscreenNotificationCard() {
     if (!state.livePunch.active) {
-      showToast("Primero hacé Check-In para abrir la mini ventana flotante");
+      showToast("Primero hacé Check-In para mostrar el turno en tus notificaciones");
       return;
     }
-    showPipDock = true;
-    const video = syncPipMp4Video(true);
-    const popped = tryRequestNativePipSync(video);
-    syncFloatingClockDock();
-    if (!popped) {
-      if (window.navigator && window.navigator.standalone) {
-        showToast("Mini ventana activa (podés arrastrarla o tocar el botón naranja para sacarla sobre otras apps)");
-      } else {
-        showToast("Mini ventana activa en esquina — tocá ⧉ para sacarla fuera del navegador");
-      }
+    const aud = document.getElementById("lockscreen-silent-audio");
+    if (!aud) return;
+    aud.muted = false;
+    aud.volume = 0.05;
+    if (!aud.src) aud.src = getSilentWavBlobUrl();
+    bindMediaSessionHandlersOnce();
+    lockscreenCardActive = true;
+    const p = aud.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        updateLockscreenMediaSession(true);
+        syncLiveActivityModalUi();
+        renderCheckinHeroes();
+        showToast("Listo: bloqueá el iPhone o bajá Notificaciones para ver tu recuadro en vivo");
+      }).catch(() => {
+        showToast("Tocá de nuevo para habilitar la tarjeta en Pantalla Bloqueada");
+      });
+    } else {
+      updateLockscreenMediaSession(true);
+      syncLiveActivityModalUi();
+      renderCheckinHeroes();
     }
   }
 
-  function initMiniWindowDrag() {
-    const el = document.getElementById("floating-clock-dock");
-    if (!el) return;
-    let dragging = false;
-    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  function stopLockscreenNotificationCard() {
+    lockscreenCardActive = false;
+    lastLockscreenTitle = "";
+    const aud = document.getElementById("lockscreen-silent-audio");
+    if (aud) {
+      try { aud.pause(); } catch (_) {}
+    }
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+      } catch (_) {}
+    }
+    syncLiveActivityModalUi();
+    renderCheckinHeroes();
+  }
 
-    el.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button") || e.target.closest("a")) return;
-      const rect = el.getBoundingClientRect();
-      dragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      origLeft = rect.left;
-      origTop = rect.top;
-      el.classList.add("is-dragging");
-      el.style.left = `${origLeft}px`;
-      el.style.top = `${origTop}px`;
-      el.style.right = "auto";
-      el.style.bottom = "auto";
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-    });
+  function triggerIosNativeStopwatchShortcut() {
+    state.iosShortcutConfigured = true;
+    saveState();
+    location.href = "shortcuts://run-shortcut?name=Cronometro%20Turno";
+  }
 
-    el.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const nx = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, origLeft + (e.clientX - startX)));
-      const ny = Math.max(54, Math.min(window.innerHeight - el.offsetHeight - 68, origTop + (e.clientY - startY)));
-      el.style.left = `${nx}px`;
-      el.style.top = `${ny}px`;
-    });
+  function syncLiveActivityModalUi() {
+    const btn = document.getElementById("btn-toggle-lockscreen-card");
+    if (btn) {
+      btn.textContent = lockscreenCardActive
+        ? "Desactivar Tarjeta de Pantalla Bloqueada"
+        : "Activar Tarjeta en Notificaciones ahora";
+      btn.classList.toggle("btn-accent", !lockscreenCardActive);
+    }
+    const chk = document.getElementById("chk-auto-ios-stopwatch");
+    if (chk) chk.checked = Boolean(state.autoIosStopwatch);
+  }
 
-    const finishDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      el.classList.remove("is-dragging");
-      const rect = el.getBoundingClientRect();
-      const midX = rect.left + rect.width / 2;
-      const midY = rect.top + rect.height / 2;
-      const corner = (midY < window.innerHeight / 2 ? "t" : "b") + (midX < window.innerWidth / 2 ? "l" : "r");
-      el.style.left = "";
-      el.style.top = "";
-      el.style.right = "";
-      el.style.bottom = "";
-      el.setAttribute("data-corner", corner);
-      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
-    };
-
-    el.addEventListener("pointerup", finishDrag);
-    el.addEventListener("pointercancel", finishDrag);
+  function openLiveActivityModal() {
+    syncLiveActivityModalUi();
+    document.getElementById("live-activity-modal")?.classList.remove("hidden");
   }
 
   // ==================== LIVE TIME CLOCK ENGINE ====================
@@ -1059,8 +1063,10 @@
     };
     state.focusOverride = "auto";
     saveState();
-    ensurePipStreamWarm();
     renderAll();
+    if (state.autoIosStopwatch) {
+      setTimeout(() => { location.href = "shortcuts://run-shortcut?name=Cronometro%20Turno"; }, 250);
+    }
     showToast(
       hasCustom && startHhmm !== mt.hhmm
         ? `CHECK IN en ${JOBS[job].short} configurado desde las ${startHhmm}`
@@ -1075,8 +1081,7 @@
     state.livePunch.currentBreakStartEpoch = Date.now();
     state.livePunch.currentBreakStartHhmm = mt.hhmm;
     saveState();
-    syncPipMp4Video(false);
-    syncFloatingClockDock();
+    updateLockscreenMediaSession(true);
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Break iniciado (${mt.hhmm})`);
@@ -1097,8 +1102,7 @@
     state.livePunch.currentBreakStartEpoch = null;
     state.livePunch.currentBreakStartHhmm = "";
     saveState();
-    syncPipMp4Video(true);
-    syncFloatingClockDock();
+    updateLockscreenMediaSession(true);
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Fin de break (${mins} min)`);
@@ -1110,8 +1114,7 @@
     state.livePunch.checkInHhmm = clean;
     state.livePunch.checkInEpoch = epochFromMountainHhmm(clean);
     saveState();
-    syncPipMp4Video(true);
-    syncFloatingClockDock();
+    updateLockscreenMediaSession(true);
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Hora real de entrada actualizada a ${clean}`);
@@ -1153,7 +1156,7 @@
     const rate = rateForJob(lp.job);
     const basePay = Math.round(netHours * rate * 100) / 100;
     showManualCheckoutPanel = false;
-    showPipDock = false;
+    stopLockscreenNotificationCard();
 
     const newLog = {
       id: "log_" + Date.now(),
@@ -1331,9 +1334,19 @@
           </div>
         ` : ""}
 
+        ${lockscreenCardActive ? `
+          <div class="lockscreen-active-strip">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="checkin-orange-spark" style="width:7px;height:7px;" aria-hidden="true"></span>
+              <span><strong>Visible en Pantalla Bloqueada / Notificaciones</strong> ($ + tiempo en vivo)</span>
+            </div>
+            <button type="button" class="mini-pill" style="min-height:28px;padding:0 9px;font-size:0.71875rem;" data-stop-lockscreen-card>Quitar</button>
+          </div>
+        ` : ""}
+
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:2px;">
-          <button type="button" class="btn btn-sm btn-accent" data-open-pip-clock>
-            ⧉ Mini Ventana iOS
+          <button type="button" class="btn btn-sm btn-accent" data-open-lockscreen-options>
+            ⏱ Ver en Notificaciones iPhone
           </button>
           <button type="button" class="btn btn-sm" data-toggle-manual-out>
             ${showManualCheckoutPanel ? "Ocultar salida manual" : "Elegir hora de salida"}
@@ -1480,8 +1493,7 @@
     }
     const j = JOBS[state.livePunch.job] || JOBS.kjus;
     document.title = `${sw.slice(0, 5)} · ${j.short} (${formatUsdExact(snap.livePay)})`;
-    if (pipActive || showPipDock || document.pictureInPictureElement) syncPipMp4Video(true);
-    if (showPipDock) syncFloatingClockDock();
+    if (lockscreenCardActive) updateLockscreenMediaSession(false);
     updateClockBanner();
   }
 
@@ -3138,24 +3150,30 @@
         finishLiveCheckOut(outInp?.value || "", brkInp?.value ?? "");
         return;
       }
-      if (e.target.closest("[data-open-pip-clock]") || e.target.closest("#btn-open-pip-clock") || e.target.closest("#btn-trigger-autopip")) {
-        document.getElementById("autopip-safari-banner")?.classList.add("hidden");
-        launchFloatingPipClock();
+      if (e.target.closest("[data-open-lockscreen-options]")) {
+        openLiveActivityModal();
         return;
       }
-      if (e.target.closest("#btn-fcd-pop-pip")) {
-        const video = syncPipMp4Video(true);
-        const ok = tryRequestNativePipSync(video);
-        if (!ok && window.navigator && window.navigator.standalone) {
-          location.href = buildSafariAutopipUrl();
-        } else if (!ok) {
-          showToast("Esperá 1 seg que cargue el video del reloj y tocá ⧉ de nuevo");
+      if (e.target.closest("#btn-close-la-modal") || e.target.id === "live-activity-modal") {
+        document.getElementById("live-activity-modal")?.classList.add("hidden");
+        return;
+      }
+      if (e.target.closest("#btn-toggle-lockscreen-card")) {
+        if (lockscreenCardActive) stopLockscreenNotificationCard();
+        else {
+          startLockscreenNotificationCard();
+          document.getElementById("live-activity-modal")?.classList.add("hidden");
         }
         return;
       }
-      if (e.target.closest("#btn-fcd-close")) {
-        showPipDock = false;
-        syncFloatingClockDock();
+      if (e.target.closest("[data-stop-lockscreen-card]")) {
+        stopLockscreenNotificationCard();
+        showToast("Tarjeta de Pantalla Bloqueada desactivada");
+        return;
+      }
+      if (e.target.closest("#btn-run-ios-stopwatch-now")) {
+        document.getElementById("live-activity-modal")?.classList.add("hidden");
+        triggerIosNativeStopwatchShortcut();
         return;
       }
       if (e.target.closest("[data-sync-ics-now]")) {
@@ -3170,8 +3188,7 @@
       if (e.target.closest("[data-action-cancel-punch]")) {
         state.livePunch.active = false; state.livePunch.onBreak = false;
         showManualCheckoutPanel = false;
-        showPipDock = false;
-        syncFloatingClockDock();
+        stopLockscreenNotificationCard();
         document.title = "Beaver Creek Hub · Liam";
         saveState(); renderAll(); showToast("Fichada cancelada");
         return;
@@ -3631,6 +3648,11 @@
       saveState();
     });
     document.getElementById("btn-enable-web-notif")?.addEventListener("click", requestWebNotifications);
+    document.getElementById("chk-auto-ios-stopwatch")?.addEventListener("change", (e) => {
+      state.autoIosStopwatch = e.target.checked;
+      saveState();
+      showToast(state.autoIosStopwatch ? "Se abrirá el Cronómetro de iOS al hacer Check-In" : "Apertura automática desactivada");
+    });
     [["chk-ics-1d", "icsAlert1d"], ["chk-ics-pre", "icsAlertPre"], ["chk-ics-checkin", "icsAlertCheckin"], ["chk-ics-checkout", "icsAlertCheckout"]].forEach(([id, key]) => {
       document.getElementById(id)?.addEventListener("change", (e) => {
         state[key] = e.target.checked;
@@ -3718,7 +3740,7 @@
   function renderAll() {
     applyTheme();
     syncNotificationUi();
-    syncFloatingClockDock();
+    syncLiveActivityModalUi();
     switchTab(state.activeTab || "dashboard", false);
     renderDashboard();
     renderTrackerTab();
@@ -3742,27 +3764,6 @@
     if (mq.addEventListener) {
       mq.addEventListener("change", () => { if (state.themeMode === "auto") applyTheme(); });
     }
-  }
-
-  // Pre-warm PiP video stream on first touch if an active shift was restored from storage
-  document.addEventListener("pointerdown", () => {
-    if (state.livePunch && state.livePunch.active) ensurePipStreamWarm();
-  }, { once: true, passive: true });
-
-  const pipVidEl = document.getElementById("pip-video");
-  if (pipVidEl) {
-    pipVidEl.addEventListener("enterpictureinpicture", () => { pipActive = true; syncFloatingClockDock(); });
-    pipVidEl.addEventListener("leavepictureinpicture", () => { pipActive = false; syncFloatingClockDock(); });
-    pipVidEl.addEventListener("webkitpresentationmodechanged", () => {
-      pipActive = pipVidEl.webkitPresentationMode === "picture-in-picture";
-      syncFloatingClockDock();
-    });
-  }
-
-  initMiniWindowDrag();
-  if (location.search.includes("autopip=1") && state.livePunch && state.livePunch.active) {
-    showPipDock = true;
-    document.getElementById("autopip-safari-banner")?.classList.remove("hidden");
   }
 
   bindEvents();

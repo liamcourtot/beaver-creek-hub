@@ -88,13 +88,6 @@
       </header>
 
       <div class="content-wrap">
-        <!-- BANNER AUTOMÁTICO CUANDO VIENE DESDE LA APP A SAFARI PARA SACAR LA MINI VENTANA FLOTANTE DE iOS -->
-        <div id="autopip-safari-banner" class="hidden" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-giant btn-accent" id="btn-trigger-autopip">
-            ⧉ Activar Mini Ventana Flotante de iOS ahora (sobre todo tu iPhone)
-          </button>
-        </div>
-
         <!-- PANEL PASO A PASO: CONFIGURAR EN IPHONE, AVISOS DE CHECK-IN/OUT & SINCRONIZACIÓN -->
         <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:18px;" aria-labelledby="title-sync">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
@@ -854,27 +847,56 @@
     </div>
   </div>
 
-  <!-- Video MP4 H.264 real de 11h para que el Picture-in-Picture nativo de iOS funcione en iPhone + Mini Ventanita estilo iOS arrastrable -->
-  <video id="pip-video" src="./pip-stopwatch.mp4" preload="auto" muted playsinline style="position:fixed;right:14px;bottom:74px;width:180px;height:90px;opacity:0.01;pointer-events:none;z-index:1;"></video>
+  <!-- Modal rápido (10 seg): Cómo ver el tiempo en vivo en Notificaciones / Pantalla Bloqueada / Dynamic Island del iPhone -->
+  <div class="sheet-backdrop hidden" id="live-activity-modal" role="dialog" aria-modal="true" aria-labelledby="la-modal-title">
+    <div class="sheet-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <h3 id="la-modal-title" style="font-size:1.125rem;">Ver el tiempo en Notificaciones / Pantalla Bloqueada</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-la-modal">Cerrar</button>
+      </div>
 
-  <aside id="floating-clock-dock" class="ios-mini-pip hidden" data-corner="tr" aria-label="Mini ventana flotante de horas">
-    <div class="imp-top">
-      <div class="imp-badge">
-        <span class="checkin-orange-spark" style="width:7px;height:7px;" aria-hidden="true"></span>
-        <span id="fcd-job-label">KJUS</span>
-      </div>
-      <div class="imp-actions">
-        <button type="button" class="imp-icon-btn" id="btn-fcd-pop-pip" title="Flotar fuera de la app sobre todo el iPhone">⧉</button>
-        <button type="button" class="imp-icon-btn" id="btn-fcd-close" aria-label="Cerrar mini ventana">&times;</button>
+      <div style="display:grid;gap:12px;">
+        <div class="paper-block" style="display:grid;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>Opción 1 · Tarjeta Directa ($ + Horas en Pantalla Bloqueada)</strong>
+            <span class="tag tag-green">Sin configurar nada</span>
+          </div>
+          <p style="font-size:0.8125rem;color:var(--ink-soft);">
+            Pone un recuadro directo donde están las notificaciones del iPhone mostrando <strong>KJUS · 00:20:45 · $9.00</strong> con barra de tiempo en vivo. <em>(Nota: usa sesión multimedia silenciosa de iOS, ideal cuando no estás reproduciendo Spotify en el teléfono).</em>
+          </p>
+          <button type="button" class="btn btn-primary" id="btn-toggle-lockscreen-card">
+            Activar Tarjeta en Notificaciones ahora
+          </button>
+        </div>
+
+        <div class="paper-block" style="display:grid;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>Opción 2 · Cronómetro Oficial de iPhone (Live Activity + Dynamic Island)</strong>
+            <span class="tag tag-accent">Igual al cronómetro nativo</span>
+          </div>
+          <p style="font-size:0.8125rem;color:var(--ink-soft);">
+            Usa la <strong>Live Activity oficial del Cronómetro de iOS</strong> (aparece arriba de tus notificaciones y en la Dynamic Island sin cortar tu música). Se configura <strong>una sola vez en 10 segundos</strong>:
+          </p>
+          <ol style="margin:0;padding-left:18px;font-size:0.8125rem;color:var(--ink);display:grid;gap:4px;">
+            <li>Tocá <strong>«1. Crear Atajo en iPhone»</strong> abajo (abre tu app Atajos).</li>
+            <li>Buscá y agregá la acción <strong>«Iniciar cronómetro»</strong> (o <em>Start Stopwatch</em> si tu iPhone está en inglés).</li>
+            <li>Tocá el título arriba, renombralo exacto a <strong><code>Cronometro Turno</code></strong> y guardalo.</li>
+          </ol>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.8125rem;margin-top:2px;cursor:pointer;">
+            <input type="checkbox" id="chk-auto-ios-stopwatch" />
+            <span>Prender este cronómetro automáticamente al tocar Check-In</span>
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <a class="btn btn-sm" href="shortcuts://create-shortcut" id="btn-open-shortcuts-create">1. Crear Atajo en iPhone</a>
+            <button type="button" class="btn btn-sm btn-accent" id="btn-run-ios-stopwatch-now">2. Lanzar Cronómetro en Notificaciones</button>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="imp-digits mono" id="fcd-live-timer" data-live-timer>00:00:00</div>
-    <div class="imp-sub">
-      <span class="mono" id="fcd-live-pay" data-live-pay style="color:#FF6624;font-weight:700;">$0.00</span>
-      <span class="mono" id="fcd-in-time" style="color:#ADA699;">In --:--</span>
-    </div>
-    <a id="btn-fcd-safari-pip" href="#" class="imp-safari-link hidden">⧉ Flotar sobre otras apps (Safari)</a>
-  </aside>
+  </div>
+
+  <!-- Audio silencioso (-90 dBFS) para mantener viva la Tarjeta de Pantalla Bloqueada / Centro de Notificaciones en iOS -->
+  <audio id="lockscreen-silent-audio" loop playsinline class="hidden"></audio>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
