@@ -37,7 +37,7 @@
 
   const JOBS = {
     hyatt: { id: "hyatt", label: "Park Hyatt · IRD", short: "Park Hyatt", code: "HY", cls: "job-hyatt", location: "Park Hyatt Beaver Creek · In-Room Dining" },
-    kjus:  { id: "kjus",  label: "KJUS · Boutique",  short: "KJUS",       code: "KJ", cls: "job-kjus",  location: "KJUS Beaver Creek · 46 Avondale Ln #115" },
+    kjus:  { id: "kjus",  label: "KJUS",             short: "KJUS",       code: "KJ", cls: "job-kjus",  location: "KJUS Beaver Creek · 46 Avondale Ln #115" },
     moose: { id: "moose", label: "Blue Moose Pizza", short: "Blue Moose", code: "BM", cls: "job-moose", location: "Blue Moose Pizza · Beaver Creek Village" },
     julia: { id: "julia", label: "Julia / Libre",    short: "Julia / Off",code: "JU", cls: "job-julia", location: "Tiempo libre / con Julia" }
   };
@@ -1360,7 +1360,7 @@
         ${switcherBar}
         <div class="focus-mode-panel focus-kjus">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>Modo Trabajo Activo · KJUS Boutique</strong>
+            <strong>Modo Trabajo Activo · KJUS</strong>
             <a class="btn btn-sm" href="tel:+19704767633">Llamar Vail · (970) 476-7633</a>
           </div>
           <div class="mono" style="font-size:0.78125rem;">

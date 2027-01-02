@@ -51,7 +51,7 @@ window.BC_HUB_DATA = {
     },
     vail: {
       id: "vail",
-      name: "KJUS Vail (Lionshead Boutique)",
+      name: "KJUS Vail (Lionshead Store)",
       shortName: "Vail · Lionshead",
       address: "610 W Lionshead Cir, Suite B, Vail, CO 81657",
       phone: "+19704767633",
@@ -740,7 +740,7 @@ window.BC_HUB_DATA = {
           feedbackEs: "Regalaste una venta de $1,599 que podías cerrar con Vail."
         },
         {
-          en: "Slip on this 52 in Black for ten seconds just so we confirm the fit on your shoulders—while you do that, I'll check live inventory and ring our sister boutique in Vail Lionshead so we can put your name on the Malt/Navy 52 right now.",
+          en: "Slip on this 52 in Black for ten seconds just so we confirm the fit on your shoulders—while you do that, I'll check live inventory and ring our Vail Lionshead store so we can put your name on the Malt/Navy 52 right now.",
           correct: true,
           feedbackEs: "Movimiento maestro: confirmás el talle en otro color en el acto y asegurás la prenda con Vail antes de que se vaya."
         },
@@ -974,7 +974,7 @@ window.BC_HUB_DATA = {
         {
           en: "Let me take those shopping bags behind the counter for you so you don't have to hold them—have a seat right here and can I grab you a water while he tries the 52 on? Which color do you like better on him?",
           correct: true,
-          feedbackEs: "Jugada maestra de boutique europea: le sacás peso de encima, le ofrecés asiento/agua y la convertís en tu aliada pidiéndole opinión."
+          feedbackEs: "Jugada maestra de hospitalidad: le sacás peso de encima, le ofrecés asiento/agua y la convertís en tu aliada pidiéndole opinión."
         },
         {
           en: "Tell your wife this won't take long.",
@@ -1113,12 +1113,12 @@ window.BC_HUB_DATA = {
         {
           en: "You can buy an extra suitcase at the airport.",
           correct: false,
-          feedbackEs: "Le pasás un problema en vez de una solución de boutique."
+          feedbackEs: "Le pasás un problema en vez de darle una solución en tienda."
         },
         {
           en: "We hear that all the time with Eagle flights—let me check our ship-to-home option for you right at the register! You can ski in the new kit all week and we can help ship either the new gear or your bulky items straight to your doorstep.",
           correct: true,
-          feedbackEs: "Servicio estándar en boutiques de lujo de Aspen/Vail/BC que destraba compras de conjuntos enteros."
+          feedbackEs: "Servicio estándar en tiendas de ski de Aspen/Vail/BC que destraba compras de conjuntos enteros."
         },
         {
           en: "Just buy a golf polo instead then.",
@@ -1177,7 +1177,7 @@ window.BC_HUB_DATA = {
     }
   ],
 
-  // 18 Servicios VIP de Hospitalidad & Clienteling usados en las mejores boutiques del mundo (St. Moritz, Ginza, Courchevel, Aspen, Savile Row)
+  // 18 Servicios VIP de Hospitalidad & Clienteling usados en las mejores tiendas del mundo (St. Moritz, Ginza, Courchevel, Aspen, Savile Row)
   luxuryServices: [
     {
       id: "srv-1",
@@ -1283,11 +1283,11 @@ window.BC_HUB_DATA = {
       moment: "concierge",
       momentLabel: "3. Logística Resort & Hotel",
       titleEs: "Llamada en Vivo y Hold con Nombre en Vail Lionshead",
-      origin: "Boutiques Hermanas de Lujo",
+      origin: "Tiendas Oficiales de Montaña",
       checkWithManager: false,
       howToEs: "En lugar de decir «fijate si lo tienen en Vail», hacé que pruebe el talle en otro color en BC y llamá delante suyo a Vail Lionshead (970) 476-7633 para que un compañero toque físicamente la prenda y le ponga etiqueta con el nombre del cliente (o coordinen transferencia interna).",
       whyWorksEs: "Verte levantar el teléfono en el acto por ellos demuestra compromiso real.",
-      phraseEn: "While you check the mirror in this 52, let me ring our Vail Lionshead boutique live so someone puts their hands on that exact color and tags it under your name."
+      phraseEn: "While you check the mirror in this 52, let me ring our Vail Lionshead store live so someone puts their hands on that exact color and tags it under your name."
     },
     {
       id: "srv-11",
@@ -1543,7 +1543,7 @@ window.BC_HUB_DATA = {
       situationEs: "Ofrecer agua natural o con gas apenas entran del frío / altura",
       scriptEn: "Welcome in—come warm up! Can I grab you guys a cold water—still or sparkling? That 8,100-foot mountain air dries you out quick.",
       followUpEn: "And feel free to set your helmets or shopping bags right behind the counter so your hands are free.",
-      whyEs: "El gesto #1 de boutiques europeas: relaja al cliente y desactiva el «just browsing»."
+      whyEs: "El gesto #1 de hospitalidad en montaña: relaja al cliente y desactiva el «just browsing»."
     },
     {
       id: "ho-2",

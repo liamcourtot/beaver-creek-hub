@@ -1,4 +1,4 @@
-const CACHE_NAME = "beaver-creek-hub-v8";
+const CACHE_NAME = "beaver-creek-hub-v9";
 const ASSETS = [
   "./",
   "./index.html",
