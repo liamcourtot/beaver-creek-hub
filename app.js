@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_alpine_hub_v6";
-  const LEGACY_KEYS = ["bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
+  const STORAGE_KEY = "bc_alpine_hub_v7";
+  const LEGACY_KEYS = ["bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
   const MEDIA_DB_NAME = "bc_hub_media_db";
   const MEDIA_STORE = "photos";
   const APP_PUBLIC_URL = "https://liamcourtot.github.io/beaver-creek-hub/";
@@ -275,6 +275,7 @@
     const todayPhase = phaseForDate(parseIsoDate(mt.isoToday));
     return {
       theme: "light",
+      themeMode: "auto", // auto (follows iPhone Day/Night) | light (60% Beige / 30% Charcoal) | dark (60% Charcoal / 30% Beige)
       activeTab: "dashboard",
       activePhase: todayPhase,
       focusOverride: "auto", // auto | off | kjus | hyatt | moose
@@ -406,6 +407,9 @@
         gist: { ...base.gist, ...(saved.gist || {}) }
       };
 
+      if (!["auto", "light", "dark"].includes(merged.themeMode)) {
+        merged.themeMode = "auto";
+      }
       if (!["dashboard", "tracker", "schedule", "kjus", "sales"].includes(merged.activeTab)) {
         merged.activeTab = "dashboard";
       }
@@ -429,10 +433,47 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
+  function resolveEffectiveTheme() {
+    if (state.themeMode === "light") return "light";
+    if (state.themeMode === "dark") return "dark";
+    const sysDark = typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return sysDark ? "dark" : "light";
+  }
+
   function applyTheme() {
-    document.documentElement.setAttribute("data-theme", state.theme === "dark" ? "dark" : "light");
+    const eff = resolveEffectiveTheme();
+    state.theme = eff;
+    document.documentElement.setAttribute("data-theme", eff);
+    const metaTheme = document.getElementById("meta-theme-color");
+    if (metaTheme) metaTheme.setAttribute("content", eff === "dark" ? "#18191C" : "#F2EDE4");
     const lbl = document.getElementById("theme-label");
-    if (lbl) lbl.textContent = state.theme === "dark" ? "Papel" : "Noche";
+    if (lbl) {
+      lbl.textContent = state.themeMode === "auto"
+        ? `Auto · ${eff === "dark" ? "Noche" : "Día"}`
+        : eff === "dark"
+        ? "Noche"
+        : "Día";
+    }
+  }
+
+  function cycleThemeMode() {
+    const curEff = resolveEffectiveTheme();
+    if (state.themeMode === "auto") {
+      state.themeMode = curEff === "dark" ? "light" : "dark";
+    } else if (state.themeMode === "dark") {
+      state.themeMode = "light";
+    } else {
+      state.themeMode = "auto";
+    }
+    saveState();
+    applyTheme();
+    if (state.themeMode === "auto") {
+      showToast("Modo Automático · Sigue Día/Noche de tu iPhone");
+    } else if (state.themeMode === "dark") {
+      showToast("Modo Noche · 60% Charcoal · 30% Beige · 10% Naranja KJUS");
+    } else {
+      showToast("Modo Día · 60% Beige · 30% Charcoal · 10% Naranja KJUS");
+    }
   }
 
   function showToast(msg) {
@@ -732,22 +773,22 @@
     const snap = computeLivePunchSnapshot();
     const job = JOBS[state.livePunch.job] || JOBS.kjus;
 
-    ctx.fillStyle = "#172118";
+    ctx.fillStyle = "#18191C";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "rgba(176, 138, 80, 0.45)";
+    ctx.strokeStyle = "rgba(255, 80, 0, 0.58)";
     ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-    ctx.fillStyle = snap.onBreak ? "#EAD7B3" : "#CFE6D6";
+    ctx.fillStyle = snap.onBreak ? "#EAD7B3" : "#FF6624";
     ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.fillText(snap.active ? `${snap.onBreak ? "EN BREAK" : "TRABAJANDO"} · ${job.short.toUpperCase()}` : "FUERA DE TURNO", 28, 52);
 
-    ctx.fillStyle = "#F2EEE6";
+    ctx.fillStyle = "#F2EDE4";
     ctx.font = "700 66px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(formatStopwatch(snap.netSec), 26, 130);
 
-    ctx.fillStyle = "#B08A50";
+    ctx.fillStyle = "#FF6624";
     ctx.font = "600 28px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(`${formatUsdExact(snap.livePay)} hoy · In ${state.livePunch.checkInHhmm || "--:--"}`, 28, 182);
   }
@@ -991,7 +1032,8 @@
           </div>
 
           <button type="button" class="btn btn-giant btn-primary" data-action-checkin>
-            CHECK IN · Entrar a ${escapeHtml(j.short)} (${mt.hhmm})
+            <span class="checkin-orange-spark" aria-hidden="true"></span>
+            <span>CHECK IN · Entrar a ${escapeHtml(j.short)} (${mt.hhmm})</span>
           </button>
 
           <div class="manual-punch-box">
@@ -2802,7 +2844,7 @@
       }
 
       // Theme & Sync drawer
-      if (e.target.closest("#btn-theme-toggle")) { state.theme = state.theme === "dark" ? "light" : "dark"; saveState(); applyTheme(); return; }
+      if (e.target.closest("#btn-theme-toggle")) { cycleThemeMode(); return; }
       if (e.target.closest("#btn-toggle-iphone-sync") || e.target.closest("#btn-open-sync-rail")) {
         document.getElementById("iphone-sync-drawer").classList.toggle("hidden");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3130,6 +3172,13 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d && d.items) { LIVE_STOCK = d; renderWorkFocusPanel(); renderKjusTab(); } })
       .catch(() => {});
+  }
+
+  if (typeof window.matchMedia === "function") {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) {
+      mq.addEventListener("change", () => { if (state.themeMode === "auto") applyTheme(); });
+    }
   }
 
   bindEvents();

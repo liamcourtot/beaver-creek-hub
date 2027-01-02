@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Beaver Creek Hub · Liam</title>
   <meta name="description" content="Dashboard diario con Check-In grande y modo enfoque por trabajo (KJUS, Park Hyatt, Blue Moose), reloj flotante en iPhone, mini-calendario semanal, avisos personales (HR/Banco) y asistente KJUS." />
-  <meta name="theme-color" content="#F2EEE6" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#172118" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F2EDE4" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Beaver Creek" />
@@ -19,7 +18,7 @@
 <body>
   <!--
   THESIS: Una aplicación nativa de bolsillo para la temporada de Liam en Beaver Creek: botón grande inteligente de Check-In con aviso automático del turno del día, Modo Enfoque dinámico estilo iOS Focus que transforma la pantalla según trabajes en KJUS, Park Hyatt o Blue Moose, reloj flotante Picture-in-Picture para verlo siempre en el iPhone, mini-calendario semanal visual, avisos sincronizados para trámites (HR, Banco) y horas limpias con modal bajo demanda.
-  OWN-WORLD: Papel cálido (#F2EEE6 / #F8F6F1) y Black Emerald (#172118) con acento borgoña (#411112) en papel y latón (#B08A50) en oscuro, grano sutil, DM Sans + DM Mono, áreas seguras nativas iOS (env(safe-area-inset-top/bottom)) y controles táctiles amplios (>=44px).
+  OWN-WORLD: Regla cromática 60-30-10 inspirada en KJUS: en Modo Día domina el Beige Alpino cálido (60% #F2EDE4 / #F8F5EE), acompañado por Dark Charcoal estructural (30% #1C1E21) y Naranja KJUS como acento preciso (10% #FF5000 / #BF3B00); en Modo Noche se invierten el 60% y el 30% (Dark Charcoal #18191C dominante 60%, Beige #F2EDE4 secundario 30%, Naranja KJUS #FF5000/#FF621F 10%), siguiendo automáticamente el modo Día/Noche del iPhone o cambiándolo con un toque.
   STORY: Liam abre la app en su iPhone, ve el aviso de su turno de hoy y toca el botón gigante de Check-In; automáticamente se activa el Modo KJUS (o Park Hyatt para subir foto de tips al salir), puede sacar el reloj flotante arriba de otras apps, mira su mini-calendario semanal compacto y sus avisos de HR o Banco, y solo abre el modal de carga manual cuando necesita anotar días anteriores.
   FIRST VIEWPORT: Barra superior protegida bajo Dynamic Island con hora CO y estado en vivo, seguida de la tarjeta principal de Aviso + Botón Gigante Check-In, Modo Trabajo contextual, 3 tarjetas de Horas/Pagos y el Mini-Scheduler Semanal de 7 columnas.
   FORM: App mobile-first con barra inferior de 5 pestañas en iPhone, riel lateral en escritorio y modales deslizables limpios bajo demanda.
@@ -78,11 +77,11 @@
           <button type="button" class="next-shift-pill tabular" id="next-shift-banner">Cargando...</button>
         </div>
         <div class="top-actions">
-          <button type="button" class="icon-pill" id="btn-theme-toggle" title="Tema Papel / Noche">
-            <span id="theme-label">Noche</span>
+          <button type="button" class="icon-pill" id="btn-theme-toggle" title="Modo Día / Noche / Automático">
+            <span id="theme-label">Auto</span>
           </button>
           <button type="button" class="icon-pill" id="btn-toggle-iphone-sync" style="background:var(--cta);color:var(--cta-ink);border-color:var(--cta);" title="Configurar iPhone y Avisos">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent-vivid)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             <span>Avisos iPhone</span>
           </button>
         </div>

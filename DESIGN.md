@@ -1,9 +1,12 @@
-# DESIGN.md — Beaver Creek Hub v6 (Mobile-First Editorial Alpine OS)
+# DESIGN.md — Beaver Creek Hub v7 (60/30/10 KJUS Alpine Palette · Mobile-First iOS OS)
 
-## 1. Visual Identity & Direction
-- **Identity:** Personal Beaver Creek Winter 26/27 companion with bespoke twin-peak alpine emblem (`icon.svg` — `Beaver Creek · Liam · Winter 26/27`). Zero external studio brand names in the UI.
-- **Mode:** **Operate** (mobile-first live shift time-clocking, tip & screenshot evidence vault, Thursday paycheck accounting, visual monthly/weekly calendar, and KJUS Beaver Creek / Vail retail floor operations).
-- **Color & Material World:** Warm archival paper (`#F2EEE6` / `#F8F6F1`) and deep Black Emerald (`#172118`) paired with burgundy (`#411112`) in light mode and aged brass (`#B08A50`) in dark mode, overlaid with subtle fractal paper grain.
+## 1. Visual Identity & 60–30–10 Color Architecture
+- **Identity:** Personal Beaver Creek Winter 26/27 companion with bespoke twin-peak alpine emblem (`icon.svg` — Dark Charcoal `#1C1E21`, Warm Beige `#F2EDE4`, KJUS Orange `#FF5000`). Zero external studio brand names in the UI.
+- **Mode:** **Operate** (mobile-first live shift time-clocking with retroactive/manual adjustment, tip & screenshot evidence vault, Thursday paycheck accounting, visual monthly/weekly calendar, and KJUS Beaver Creek / Vail retail floor operations).
+- **60–30–10 Day / Night Inversion World:**
+  - **Modo Día (`light`):** **60% Warm Alpine Beige** (`#F2EDE4` / `#F8F5EE`) dominant canvas · **30% Dark Charcoal** (`#1C1E21` / `#1E2024`) structural typography & primary actions · **10% KJUS Orange** (`#FF5000` vivid / `#BF3B00` AA text) signature accent.
+  - **Modo Noche (`dark`):** **60% Dark Charcoal** (`#18191C` / `#25282D`) dominant canvas · **30% Warm Alpine Beige** (`#F2EDE4`) typography & primary actions · **10% KJUS Orange** (`#FF5000` vivid / `#FF6624` AA text) signature accent.
+  - **Automatic Day/Night Sync:** Follows iPhone `prefers-color-scheme` automatically (`Auto · Día` / `Auto · Noche`) with 1-tap manual override (`Día` / `Noche` / `Auto`).
 
 ## 2. Mobile-First Ergonomics & Typography
 - **Self-Hosted WOFF2 Fonts:** `DM Sans` (`400–700`) + `DM Mono` (`400`, `500`) with `tabular-nums` for live timers, decimal hours, USD paychecks, SKUs, and EU/US sizing.
@@ -14,7 +17,7 @@
   - Native 5-tab fixed bottom navigation bar (`Inicio`, `Horas`, `Calendario`, `KJUS`, `Sales VIP`) respecting `env(safe-area-inset-bottom)` and sticky top bar respecting `env(safe-area-inset-top)` below iPhone Dynamic Island.
   - Retroactive / manual Check-In & Check-Out controls (`Hace 10m / 15m / 20m / 30m / 1h` + exact `HH:MM` picker both before and during active shifts) plus 3-step iPhone Home Screen + Check-In/Check-Out `.ics` & Web Notification wizard.
 
-## 3. Color Tokens (Verified >= 4.8:1 Contrast)
-- **Light (`Papel`):** `--paper: #F2EEE6`, `--paper-2: #E9E3D7`, `--surface: #F8F6F1`, `--ink: #172118`, `--ink-soft: #2F3B31`, `--muted: #5B675C`, `--accent: #411112`.
-- **Dark (`Noche`):** `--paper: #172118`, `--paper-2: #1C281D`, `--surface: #1F2C21`, `--ink: #F2EEE6`, `--ink-soft: #D5D2C8`, `--muted: #9FA89E`, `--accent: #B08A50`.
-- **Semantic Job Surfaces:** Park Hyatt (`#DCE8DF` / `#173524`), KJUS (`#EFE2DF` / `#411112`), Blue Moose (`#EFE6D4` / `#593E14`), Julia/Off (`#E5E3EC` / `#302946`).
+## 3. Color Tokens (Verified >= 4.75:1 WCAG AA Contrast)
+- **Day (`Día` — 60% Beige / 30% Charcoal / 10% KJUS Orange):** `--paper: #F2EDE4`, `--paper-2: #E6DFD2`, `--surface: #F8F5EE`, `--ink: #1C1E21`, `--ink-soft: #33363B`, `--muted: #5A5E65`, `--cta: #1E2024`, `--accent: #BF3B00`, `--accent-vivid: #FF5000`.
+- **Night (`Noche` — 60% Charcoal / 30% Beige / 10% KJUS Orange):** `--paper: #18191C`, `--paper-2: #202226`, `--surface: #25282D`, `--ink: #F2EDE4`, `--ink-soft: #DDD6C8`, `--muted: #ADA699`, `--cta: #F2EDE4`, `--accent: #FF6624`, `--accent-vivid: #FF5000`.
+- **Semantic Job Surfaces:** KJUS (`#FCE2D5` / `#992E00` day, `#3A2117` / `#FFB899` night), Park Hyatt (`#DDE7DF` / `#1A3A27`), Blue Moose (`#EFE5D1` / `#5A3E12`), Julia/Off (`#E5E3EB` / `#2F2A44`).

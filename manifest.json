@@ -1,13 +1,13 @@
 {
   "name": "Beaver Creek Hub · Liam",
   "short_name": "Beaver Creek",
-  "description": "Calendario mensual y semanal de turnos, Catálogo y Comparador KJUS, Stock Vail y Sales & Servicios VIP.",
+  "description": "Dashboard diario con Check-In manual/retroactivo, avisos de iPhone, modo enfoque por trabajo (KJUS, Park Hyatt, Blue Moose), calendario y catálogo KJUS.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F2EEE6",
-  "theme_color": "#172118",
+  "background_color": "#F2EDE4",
+  "theme_color": "#1C1E21",
   "icons": [
     {
       "src": "./icon.svg",
