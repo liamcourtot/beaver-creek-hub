@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_alpine_hub_v7";
-  const LEGACY_KEYS = ["bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
+  const STORAGE_KEY = "bc_alpine_hub_v8";
+  const LEGACY_KEYS = ["bc_alpine_hub_v7", "bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
   const MEDIA_DB_NAME = "bc_hub_media_db";
   const MEDIA_STORE = "photos";
   const APP_PUBLIC_URL = "https://liamcourtot.github.io/beaver-creek-hub/";
@@ -15,7 +15,11 @@
   let activeLightboxPhotoId = null;
   let userPickedPunchJob = false;
   let pipActive = false;
+  let showPipDock = false;
+  let pipStream = null;
+  let wakeLockSentinel = null;
   let showManualCheckoutPanel = false;
+  let dashInlineEditTarget = null; // { iso, shiftId | null, scope: "date" | "template" }
   const firedReminders = new Set();
 
   const DAYS = [
@@ -288,6 +292,11 @@
       icsAlertPre: true,
       icsAlertCheckin: true,
       icsAlertCheckout: true,
+      icsRangeDays: 7,
+      icsSequence: 1,
+      icsPendingSync: false,
+      icsSyncedEvents: {},
+      dateOverrides: {},
       livePunch: {
         active: false,
         onBreak: false,
@@ -402,6 +411,8 @@
           : base.tasks,
         rates: { ...base.rates, ...(saved.rates || {}), ...((fromHash && fromHash.rates) || {}) },
         schedules: { ...base.schedules, ...(saved.schedules || {}), ...((fromHash && fromHash.schedules) || {}) },
+        dateOverrides: { ...(saved.dateOverrides || {}), ...((fromHash && fromHash.dateOverrides) || {}) },
+        icsSyncedEvents: { ...(saved.icsSyncedEvents || {}) },
         sizeStatusMap: { ...base.sizeStatusMap, ...(saved.sizeStatusMap || {}), ...((fromHash && fromHash.sizeStatusMap) || {}) },
         telegram: { ...base.telegram, ...(saved.telegram || {}) },
         gist: { ...base.gist, ...(saved.gist || {}) }
@@ -590,15 +601,54 @@
   }
 
   function shiftsForDate(dateObj) {
+    const iso = toIsoDate(dateObj);
     const ph = phaseForDate(dateObj);
     const dayObj = DAYS.find((d) => d.index === dateObj.getDay()) || DAYS[0];
-    const list = (state.schedules[ph][dayObj.key] || []).slice().sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
+    const hasOverride = Boolean(state.dateOverrides && Array.isArray(state.dateOverrides[iso]));
+    const rawList = hasOverride ? state.dateOverrides[iso] : (state.schedules[ph][dayObj.key] || []);
+    const list = rawList.slice().sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
     let hours = 0, usd = 0;
     list.forEach((s) => {
       if (s.job !== "julia") hours += shiftDurationHours(s);
       usd += shiftUsd(s);
     });
-    return { phase: ph, dayObj, shifts: list, hours, usd };
+    return { iso, phase: ph, dayObj, shifts: list, hours, usd, hasOverride };
+  }
+
+  function markScheduleModified(toastMsg) {
+    state.icsPendingSync = true;
+    firedReminders.clear();
+    saveState();
+    renderAll();
+    if (toastMsg) showToast(toastMsg);
+  }
+
+  function ensureDateOverrideList(iso) {
+    state.dateOverrides = state.dateOverrides || {};
+    if (!Array.isArray(state.dateOverrides[iso])) {
+      const d = parseIsoDate(iso);
+      const ph = phaseForDate(d);
+      const dayObj = DAYS.find((x) => x.index === d.getDay()) || DAYS[0];
+      state.dateOverrides[iso] = clone(state.schedules[ph][dayObj.key] || []);
+    }
+    return state.dateOverrides[iso];
+  }
+
+  function removeShiftOnDate(iso, shiftId) {
+    const list = ensureDateOverrideList(iso);
+    state.dateOverrides[iso] = list.filter((s) => s.id !== shiftId);
+    if (dashInlineEditTarget && dashInlineEditTarget.iso === iso && dashInlineEditTarget.shiftId === shiftId) {
+      dashInlineEditTarget = null;
+    }
+    markScheduleModified(`Turno quitado el ${formatShortDateEs(iso)} · Avisos actualizados`);
+  }
+
+  function resetDateOverride(iso) {
+    if (state.dateOverrides && state.dateOverrides[iso]) {
+      delete state.dateOverrides[iso];
+      dashInlineEditTarget = null;
+      markScheduleModified(`${formatShortDateEs(iso)} volvió al horario habitual`);
+    }
   }
 
   function logsForDate(iso) {
@@ -658,10 +708,12 @@
     const cPre = document.getElementById("chk-ics-pre");
     const cIn = document.getElementById("chk-ics-checkin");
     const cOut = document.getElementById("chk-ics-checkout");
+    const rng = document.getElementById("ics-range-days");
     if (c1) c1.checked = state.icsAlert1d !== false;
     if (cPre) cPre.checked = state.icsAlertPre !== false;
     if (cIn) cIn.checked = state.icsAlertCheckin !== false;
     if (cOut) cOut.checked = state.icsAlertCheckout !== false;
+    if (rng) rng.value = String(state.icsRangeDays || 7);
   }
 
   async function requestWebNotifications() {
@@ -776,54 +828,153 @@
     ctx.fillStyle = "#18191C";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "rgba(255, 80, 0, 0.58)";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#FF5000";
+    ctx.lineWidth = 5;
     ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
+    ctx.save();
+    ctx.textAlign = "center";
+
     ctx.fillStyle = snap.onBreak ? "#EAD7B3" : "#FF6624";
-    ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(snap.active ? `${snap.onBreak ? "EN BREAK" : "TRABAJANDO"} · ${job.short.toUpperCase()}` : "FUERA DE TURNO", 28, 52);
+    ctx.font = "700 20px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(snap.active ? `${snap.onBreak ? "EN BREAK" : "EN TURNO"} · ${job.short.toUpperCase()}` : "LISTO PARA FICHAR", canvas.width / 2, 48);
 
     ctx.fillStyle = "#F2EDE4";
-    ctx.font = "700 66px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(formatStopwatch(snap.netSec), 26, 130);
+    ctx.font = "700 68px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(formatStopwatch(snap.netSec), canvas.width / 2, 118);
 
     ctx.fillStyle = "#FF6624";
-    ctx.font = "600 28px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(`${formatUsdExact(snap.livePay)} hoy · In ${state.livePunch.checkInHhmm || "--:--"}`, 28, 182);
+    ctx.font = "600 25px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`${formatUsdExact(snap.livePay)} hoy · In ${state.livePunch.checkInHhmm || "--:--"}`, canvas.width / 2, 160);
+
+    ctx.restore();
+
+    if (pipStream) {
+      const tracks = pipStream.getVideoTracks ? pipStream.getVideoTracks() : [];
+      if (tracks[0] && typeof tracks[0].requestFrame === "function") {
+        try { tracks[0].requestFrame(); } catch (_) {}
+      }
+    }
   }
 
-  async function launchFloatingPipClock() {
+  function ensurePipStreamWarm() {
+    const canvas = document.getElementById("pip-canvas");
+    const video = document.getElementById("pip-video");
+    if (!canvas || !video || typeof canvas.captureStream !== "function") return null;
+    drawPipClockFrame();
+    if (!pipStream) {
+      try {
+        pipStream = canvas.captureStream(4);
+      } catch (_) {
+        try { pipStream = canvas.captureStream(); } catch (_2) { return null; }
+      }
+    }
+    if (video.srcObject !== pipStream) {
+      video.srcObject = pipStream;
+    }
+    setTimeout(drawPipClockFrame, 40);
+    setTimeout(drawPipClockFrame, 140);
+    if (video.paused) {
+      const p = video.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+    return video;
+  }
+
+  function syncFloatingClockDock() {
+    const dock = document.getElementById("floating-clock-dock");
+    if (!dock) return;
+    if (!showPipDock || !state.livePunch.active) {
+      dock.classList.add("hidden");
+      return;
+    }
+    dock.classList.remove("hidden");
+    const job = JOBS[state.livePunch.job] || JOBS.kjus;
+    const snap = computeLivePunchSnapshot();
+    const jobLbl = document.getElementById("fcd-job-label");
+    const tEl = document.getElementById("fcd-live-timer");
+    const pEl = document.getElementById("fcd-live-pay");
+    if (jobLbl) jobLbl.textContent = snap.onBreak ? `${job.short} (Break)` : job.short;
+    if (tEl) tEl.textContent = formatStopwatch(snap.netSec);
+    if (pEl) pEl.textContent = formatUsdExact(snap.livePay);
+    const wlBtn = document.getElementById("btn-fcd-wakelock");
+    if (wlBtn) {
+      wlBtn.classList.toggle("is-active", Boolean(wakeLockSentinel));
+      wlBtn.textContent = wakeLockSentinel ? "Pantalla activa ✓" : "Pantalla siempre activa";
+    }
+  }
+
+  function tryRequestNativePipSync(video) {
+    if (!video) return false;
     try {
-      const canvas = document.getElementById("pip-canvas");
-      const video = document.getElementById("pip-video");
-      if (!canvas || !video || !canvas.captureStream) {
-        showToast("Tu navegador no soporta ventana flotante; el contador queda arriba en vivo");
-        return;
-      }
-      drawPipClockFrame();
-      if (!video.srcObject) {
-        video.srcObject = canvas.captureStream(2);
-      }
-      await video.play();
       if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
+        document.exitPictureInPicture().catch(() => {});
         pipActive = false;
-        return;
+        return true;
       }
-      if (video.requestPictureInPicture) {
-        await video.requestPictureInPicture();
-        pipActive = true;
-        showToast("Reloj flotante activado — podés cambiar de app en el iPhone");
-      } else if (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode("picture-in-picture")) {
+      if (video.webkitPresentationMode === "picture-in-picture") {
+        video.webkitSetPresentationMode("inline");
+        pipActive = false;
+        return true;
+      }
+      // 1. iOS Safari / WebKit synchronous presentation mode API (must run WITHOUT await before it!)
+      if (typeof video.webkitSupportsPresentationMode === "function" && video.webkitSupportsPresentationMode("picture-in-picture")) {
         video.webkitSetPresentationMode("picture-in-picture");
         pipActive = true;
-        showToast("Reloj flotante activado en tu iPhone");
+        showToast("Reloj flotante iOS activado — podés salir a otras apps");
+        return true;
+      }
+      // 2. Standard Picture-in-Picture API
+      if (typeof video.requestPictureInPicture === "function" && video.readyState >= 1) {
+        video.requestPictureInPicture()
+          .then(() => {
+            pipActive = true;
+            showToast("Reloj flotante activado — podés cambiar de app");
+          })
+          .catch(() => {});
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function launchFloatingPipClock() {
+    if (!state.livePunch.active) {
+      showToast("Primero hacé Check-In para activar el reloj flotante");
+      return;
+    }
+    showPipDock = true;
+    syncFloatingClockDock();
+    const video = ensurePipStreamWarm();
+    const popped = tryRequestNativePipSync(video);
+    if (!popped) {
+      // If video metadata just started loading on this first tap, give him the live dock + 1-tap PiP button ready!
+      showToast("Reloj flotante activo abajo — tocá «Ventana iOS» o el ícono ⧉ PiP para sacarlo fuera de la app");
+    }
+  }
+
+  async function toggleScreenWakeLock() {
+    if (!("wakeLock" in navigator)) {
+      showToast("Tu versión de iOS no soporta bloqueo de pantalla desde web");
+      return;
+    }
+    try {
+      if (wakeLockSentinel) {
+        await wakeLockSentinel.release();
+        wakeLockSentinel = null;
+        syncFloatingClockDock();
+        showToast("Bloqueo automático de pantalla normal");
       } else {
-        showToast("En iPhone Safari usalo abierto desde Safari o mirá la barra superior fija");
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+          syncFloatingClockDock();
+        });
+        syncFloatingClockDock();
+        showToast("Pantalla siempre encendida mientras tengas el reloj abierto");
       }
     } catch (_) {
-      showToast("Tocá de nuevo con turno iniciado para abrir el reloj flotante");
+      showToast("Mantené esta pantalla visible para activar Pantalla siempre activa");
     }
   }
 
@@ -876,6 +1027,7 @@
     };
     state.focusOverride = "auto";
     saveState();
+    ensurePipStreamWarm();
     renderAll();
     showToast(
       hasCustom && startHhmm !== mt.hhmm
@@ -963,6 +1115,7 @@
     const rate = rateForJob(lp.job);
     const basePay = Math.round(netHours * rate * 100) / 100;
     showManualCheckoutPanel = false;
+    showPipDock = false;
 
     const newLog = {
       id: "log_" + Date.now(),
@@ -1289,7 +1442,8 @@
     }
     const j = JOBS[state.livePunch.job] || JOBS.kjus;
     document.title = `${sw.slice(0, 5)} · ${j.short} (${formatUsdExact(snap.livePay)})`;
-    if (pipActive || document.pictureInPictureElement) drawPipClockFrame();
+    drawPipClockFrame();
+    if (showPipDock) syncFloatingClockDock();
     updateClockBanner();
   }
 
@@ -1467,31 +1621,124 @@
       `;
     }).join("");
 
-    // Selected day detail strip inside the Mini-Scheduler
+    // Sync notice bar when schedule was modified
+    const syncBarEl = document.getElementById("dash-schedule-sync-bar");
+    if (syncBarEl) {
+      syncBarEl.innerHTML = state.icsPendingSync
+        ? `<div class="sync-change-bar">
+             <span><strong>Horario modificado:</strong> actualizá los avisos en tu iPhone para borrar el turno viejo y agendar el nuevo.</span>
+             <button type="button" class="btn btn-sm btn-primary" data-sync-ics-now>Actualizar avisos iPhone</button>
+           </div>`
+        : "";
+    }
+
+    // Selected day detail strip inside the Mini-Scheduler (with 1-tap remove/edit/add shift!)
     const selObj = weekDays.find((d) => d.iso === state.dashSelectedIso) || weekDays[0];
-    const shiftsTxt = selObj.plan.shifts.length
-      ? selObj.plan.shifts.map((s) => `${s.start}–${s.end} ${JOBS[s.job].short}`).join("  ·  ")
-      : "Día libre";
     const firstWork = selObj.plan.shifts.find((s) => s.job !== "julia");
     const loggedTxt = selObj.dayLogs.length
       ? `✓ Ya fichado: ${selObj.dayLogs.map((l) => `${JOBS[l.job].short} ${formatHours(l.netHours)}`).join(", ")}`
       : "";
 
+    const dayShiftRows = selObj.plan.shifts.length
+      ? `<div class="mini-shift-list">${selObj.plan.shifts.map((s) => {
+          const j = JOBS[s.job] || JOBS.kjus;
+          return `
+            <div class="mini-shift-row">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="tag ${j.cls}">${escapeHtml(j.short)}</span>
+                <span class="mono" style="font-weight:600;">${s.start}–${s.end}</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="mini-pill" style="min-height:30px;padding:0 9px;font-size:0.75rem;" data-dash-edit-shift="${selObj.iso}|${s.id}">Editar</button>
+                <button type="button" class="mini-pill" style="min-height:30px;padding:0 9px;font-size:0.75rem;" data-dash-remove-shift="${selObj.iso}|${s.id}" title="Quitar este turno de este día">Quitar &times;</button>
+              </div>
+            </div>
+          `;
+        }).join("")}</div>`
+      : `<div style="font-size:0.8125rem;color:var(--muted);margin-top:4px;">Día libre (sin turnos asignados este día).</div>`;
+
     document.getElementById("dash-mini-day-detail").innerHTML = `
-      <div>
-        <strong>${selObj.plan.dayObj.name} ${selObj.cur.getDate()} ${MONTHS_ES[selObj.cur.getMonth()]}</strong>
-        <div class="mono" style="font-size:0.8125rem;color:var(--ink-soft);margin-top:2px;">${escapeHtml(shiftsTxt)}</div>
-        ${loggedTxt ? `<div style="font-size:0.78125rem;color:var(--hyatt-ink);font-weight:600;margin-top:2px;">${escapeHtml(loggedTxt)}</div>` : ""}
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${firstWork && !selObj.dayLogs.length
-          ? `<button type="button" class="btn btn-sm btn-primary" data-quick-log-shift="${selObj.iso}|${firstWork.job}|${firstWork.start}|${firstWork.end}">Registrar estas horas</button>`
-          : `<button type="button" class="btn btn-sm" data-open-shift-date="${selObj.iso}">+ Cargar turno</button>`
-        }
+      <div style="width:100%;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong>${selObj.plan.dayObj.name} ${selObj.cur.getDate()} ${MONTHS_ES[selObj.cur.getMonth()]}</strong>
+            ${selObj.plan.hasOverride ? `<span class="tag tag-accent" style="margin-left:6px;">Modificado este día</span>` : ""}
+            ${loggedTxt ? `<div style="font-size:0.78125rem;color:var(--hyatt-ink);font-weight:600;margin-top:2px;">${escapeHtml(loggedTxt)}</div>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" data-dash-add-shift="${selObj.iso}">+ Turno este día</button>
+            ${selObj.plan.hasOverride ? `<button type="button" class="btn btn-sm" data-dash-reset-day="${selObj.iso}">Restaurar</button>` : ""}
+            ${firstWork && !selObj.dayLogs.length
+              ? `<button type="button" class="btn btn-sm btn-primary" data-quick-log-shift="${selObj.iso}|${firstWork.job}|${firstWork.start}|${firstWork.end}">Fichar horas</button>`
+              : `<button type="button" class="btn btn-sm" data-open-shift-date="${selObj.iso}">+ Cargar fichada</button>`
+            }
+          </div>
+        </div>
+        ${dayShiftRows}
       </div>
     `;
 
+    renderDashInlineDayEditor();
+
     renderTasksList();
+  }
+
+  function renderDashInlineDayEditor() {
+    const box = document.getElementById("dash-inline-day-editor");
+    if (!box) return;
+    if (!dashInlineEditTarget) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    const { iso, shiftId } = dashInlineEditTarget;
+    const dObj = parseIsoDate(iso);
+    const info = shiftsForDate(dObj);
+    const existing = shiftId ? info.shifts.find((s) => s.id === shiftId) : null;
+    const defJob = existing ? existing.job : (info.shifts.some((s) => s.job === "hyatt") ? "kjus" : "kjus");
+    const defStart = existing ? existing.start : (info.shifts.some((s) => s.job === "hyatt") ? "15:15" : "09:45");
+    const defEnd = existing ? existing.end : (info.shifts.some((s) => s.job === "hyatt") ? "19:15" : "19:00");
+    const scope = dashInlineEditTarget.scope || "date";
+
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div style="display:grid;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>${existing ? "Modificar turno" : "Agregar turno"} · ${formatShortDateEs(iso)}</strong>
+          <button type="button" class="mini-pill" data-dash-cancel-inline>Cerrar</button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="die-job">Trabajo</label>
+            <select class="select" id="die-job">
+              <option value="kjus" ${defJob === "kjus" ? "selected" : ""}>KJUS ($26/h)</option>
+              <option value="hyatt" ${defJob === "hyatt" ? "selected" : ""}>Park Hyatt ($17/h + tips)</option>
+              <option value="moose" ${defJob === "moose" ? "selected" : ""}>Blue Moose</option>
+              <option value="julia" ${defJob === "julia" ? "selected" : ""}>Julia / Libre</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="die-start">Entrada</label>
+            <input class="input mono" id="die-start" type="time" value="${defStart}" />
+          </div>
+          <div>
+            <label class="field-label" for="die-end">Salida</label>
+            <input class="input mono" id="die-end" type="time" value="${defEnd}" />
+          </div>
+          <div>
+            <label class="field-label" for="die-scope">Aplicar a</label>
+            <select class="select" id="die-scope">
+              <option value="date" ${scope === "date" ? "selected" : ""}>Solo este ${formatShortDateEs(iso)}</option>
+              <option value="template" ${scope === "template" ? "selected" : ""}>Todos los ${info.dayObj.name}</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-die-save">Guardar cambio de horario</button>
+          ${existing ? `<button type="button" class="btn btn-sm" data-dash-remove-shift="${iso}|${existing.id}">Quitar este turno</button>` : ""}
+        </div>
+      </div>
+    `;
   }
 
   // ==================== TASKS, NOTES & SYNCED REMINDERS (HR, BANK, ETC.) ====================
@@ -2047,8 +2294,9 @@
           <div class="mono" style="font-size:0.75rem;font-weight:600;">${s.start} – ${s.end}</div>
           <strong>${escapeHtml(j.label)}</strong>
           <div style="display:flex;gap:10px;margin-top:4px;font-size:0.75rem;flex-wrap:wrap;">
-            <button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-edit-phase="${info.phase}" data-edit-day="${info.dayObj.key}" data-edit-id="${s.id}">Editar horario</button>
-            ${s.job !== "julia" ? `<button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-quick-log-shift="${iso}|${s.job}|${s.start}|${s.end}">Registrar fichada</button>` : ""}
+            <button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-edit-iso="${iso}" data-edit-phase="${info.phase}" data-edit-day="${info.dayObj.key}" data-edit-id="${s.id}">Editar</button>
+            <button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-dash-remove-shift="${iso}|${s.id}">Quitar hoy &times;</button>
+            ${s.job !== "julia" ? `<button type="button" class="mono" style="border:0;background:transparent;color:inherit;text-decoration:underline;padding:0;cursor:pointer;" data-quick-log-shift="${iso}|${s.job}|${s.start}|${s.end}">Fichar</button>` : ""}
           </div>
         </div>
       `;
@@ -2056,12 +2304,17 @@
 
     document.getElementById("month-day-inspector").innerHTML = `
       <div>
-        <div style="font-size:1.0625rem;font-weight:700;">${info.dayObj.name} ${selDate.getDate()} de ${MONTHS_FULL_ES[selDate.getMonth()]}</div>
+        <div style="font-size:1.0625rem;font-weight:700;">
+          ${info.dayObj.name} ${selDate.getDate()} de ${MONTHS_FULL_ES[selDate.getMonth()]}
+          ${info.hasOverride ? `<span class="tag tag-accent" style="margin-left:6px;">Modificado</span>` : ""}
+        </div>
         <div class="mono" style="font-size:0.8125rem;color:var(--accent);margin-top:2px;">${formatHours(info.hours)} · ~${formatUsd(info.usd)}</div>
       </div>
       <div class="inspector-timeline">${cards || "Libre"}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm" data-add-phase="${info.phase}" data-add-day="${info.dayObj.key}">+ Turno</button>
+        <button type="button" class="btn btn-sm btn-primary" data-add-date-shift="${iso}">+ Turno este día</button>
+        ${info.hasOverride ? `<button type="button" class="btn btn-sm" data-dash-reset-day="${iso}">Restaurar día</button>` : ""}
+        ${state.icsPendingSync ? `<button type="button" class="btn btn-sm btn-accent" data-sync-ics-now>Actualizar avisos iPhone</button>` : ""}
       </div>
     `;
   }
@@ -2118,24 +2371,36 @@
     const box = document.getElementById("shift-editor");
     if (!editingTarget) { box.classList.add("hidden"); box.innerHTML = ""; return; }
     const targetPhase = editingTarget.phase || state.activePhase;
-    const shift = (state.schedules[targetPhase][editingTarget.dayKey] || []).find((s) => s.id === editingTarget.shiftId);
     const dayObj = DAYS.find((d) => d.key === editingTarget.dayKey);
+    const sourceList = editingTarget.iso && state.dateOverrides && Array.isArray(state.dateOverrides[editingTarget.iso])
+      ? state.dateOverrides[editingTarget.iso]
+      : (state.schedules[targetPhase][editingTarget.dayKey] || []);
+    const shift = sourceList.find((s) => s.id === editingTarget.shiftId);
     if (!shift || !dayObj) { editingTarget = null; box.classList.add("hidden"); return; }
     box.classList.remove("hidden");
+    const defaultScope = editingTarget.iso ? "date" : "template";
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong>Editar agenda · ${dayObj.name}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <strong>Editar agenda · ${editingTarget.iso ? formatShortDateEs(editingTarget.iso) : dayObj.name}</strong>
         <button type="button" class="btn btn-sm" id="btn-close-editor">Cerrar</button>
       </div>
       <div class="form-grid">
         <div><label class="field-label" for="ed-job">Trabajo</label><select class="select" id="ed-job"><option value="hyatt" ${shift.job === "hyatt" ? "selected" : ""}>Park Hyatt</option><option value="kjus" ${shift.job === "kjus" ? "selected" : ""}>KJUS</option><option value="moose" ${shift.job === "moose" ? "selected" : ""}>Blue Moose</option><option value="julia" ${shift.job === "julia" ? "selected" : ""}>Julia / Libre</option></select></div>
         <div><label class="field-label" for="ed-start">Entrada</label><input class="input mono" id="ed-start" type="time" value="${shift.start}" /></div>
         <div><label class="field-label" for="ed-end">Salida</label><input class="input mono" id="ed-end" type="time" value="${shift.end}" /></div>
-        <div><label class="field-label" for="ed-note">Nota</label><input class="input" id="ed-note" type="text" value="${escapeAttr(shift.note || "")}" /></div>
+        ${editingTarget.iso ? `
+          <div>
+            <label class="field-label" for="ed-scope">Aplicar a</label>
+            <select class="select" id="ed-scope">
+              <option value="date" ${defaultScope === "date" ? "selected" : ""}>Solo este ${formatShortDateEs(editingTarget.iso)}</option>
+              <option value="template" ${defaultScope === "template" ? "selected" : ""}>Todos los ${dayObj.name}</option>
+            </select>
+          </div>
+        ` : `<div><label class="field-label" for="ed-note">Nota</label><input class="input" id="ed-note" type="text" value="${escapeAttr(shift.note || "")}" /></div>`}
       </div>
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" class="btn btn-sm btn-primary" id="btn-save-shift">Guardar</button>
-        <button type="button" class="btn btn-sm" id="btn-delete-shift">Eliminar</button>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-primary" id="btn-save-shift">Guardar cambio</button>
+        <button type="button" class="btn btn-sm" id="btn-delete-shift">Eliminar turno</button>
       </div>
     `;
   }
@@ -2148,30 +2413,45 @@
     };
     const mt = getMountainNow();
     const start = parseIsoDate(mt.isoToday);
+    const rangeDays = Math.max(1, Math.min(21, Number(state.icsRangeDays) || 7));
     const lead = Number(state.alarmLeadMin) || 45;
     const use1d = state.icsAlert1d !== false;
     const usePre = state.icsAlertPre !== false;
     const useCheckin = state.icsAlertCheckin !== false;
     const useCheckout = state.icsAlertCheckout !== false;
 
+    state.icsSequence = (Number(state.icsSequence) || 1) + 1;
+    const seq = state.icsSequence;
+    const prevSynced = state.icsSyncedEvents || {};
+    const nextSynced = {};
+
     const lines = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Beaver Creek Hub//Liam v6//ES",
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Beaver Creek Hub//Liam v8//ES",
       "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Beaver Creek (Liam)", "X-WR-TIMEZONE:America/Denver"
     ];
 
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < rangeDays; i++) {
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const iso = toIsoDate(cur);
       const info = shiftsForDate(cur);
-      info.shifts.forEach((s, idx) => {
+      info.shifts.forEach((s) => {
         if (s.job === "julia") return;
         const j = JOBS[s.job] || JOBS.kjus;
+        const uidIn = `bc-v8-${iso}-${s.id}@liamcourtot.github.io`;
+        const dtS = fmt(cur, s.start);
+        const dtE = fmt(cur, s.end);
+        const summaryIn = `${j.label} (${s.start}–${s.end})`;
+        nextSynced[uidIn] = { dtS, dtE, summary: summaryIn };
+
         lines.push(
           "BEGIN:VEVENT",
-          `UID:bc-sh-${cur.getTime()}-${idx}@liamcourtot.github.io`,
+          `UID:${uidIn}`,
+          `SEQUENCE:${seq}`,
+          "STATUS:CONFIRMED",
           `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
-          `DTSTART;TZID=America/Denver:${fmt(cur, s.start)}`,
-          `DTEND;TZID=America/Denver:${fmt(cur, s.end)}`,
-          `SUMMARY:${j.label} (${s.start}–${s.end})`,
+          `DTSTART;TZID=America/Denver:${dtS}`,
+          `DTEND;TZID=America/Denver:${dtE}`,
+          `SUMMARY:${summaryIn}`,
           `LOCATION:${j.location}`,
           `URL:${APP_PUBLIC_URL}`,
           `DESCRIPTION:Abrí Beaver Creek Hub para hacer Check-In o ajustar tu hora real: ${APP_PUBLIC_URL}`
@@ -2190,13 +2470,21 @@
         if (useCheckout) {
           const outPlus5 = minutesToHhmm(Math.min(1439, parseMinutes(s.end) + 5));
           const tipsHint = s.job === "hyatt" ? " y guardá foto de tus tips" : "";
+          const uidOut = `bc-v8-out-${iso}-${s.id}@liamcourtot.github.io`;
+          const dtOutS = fmt(cur, s.end);
+          const dtOutE = fmt(cur, outPlus5);
+          const summaryOut = `⏱ Hacer CHECK-OUT · ${j.short}`;
+          nextSynced[uidOut] = { dtS: dtOutS, dtE: dtOutE, summary: summaryOut };
+
           lines.push(
             "BEGIN:VEVENT",
-            `UID:bc-out-${cur.getTime()}-${idx}@liamcourtot.github.io`,
+            `UID:${uidOut}`,
+            `SEQUENCE:${seq}`,
+            "STATUS:CONFIRMED",
             `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
-            `DTSTART;TZID=America/Denver:${fmt(cur, s.end)}`,
-            `DTEND;TZID=America/Denver:${fmt(cur, outPlus5)}`,
-            `SUMMARY:⏱ Hacer CHECK-OUT · ${j.short}`,
+            `DTSTART;TZID=America/Denver:${dtOutS}`,
+            `DTEND;TZID=America/Denver:${dtOutE}`,
+            `SUMMARY:${summaryOut}`,
             `LOCATION:${j.location}`,
             `URL:${APP_PUBLIC_URL}`,
             `DESCRIPTION:Cerrá tu turno en Beaver Creek Hub${tipsHint}: ${APP_PUBLIC_URL}`,
@@ -2211,13 +2499,33 @@
       });
     }
 
-    // Also include all uncompleted personal tasks (HR, Bank, etc.)!
+    // Emit STATUS:CANCELLED for any previously synced event that was deleted or moved!
+    let cancelledCount = 0;
+    Object.entries(prevSynced).forEach(([oldUid, meta]) => {
+      if (!nextSynced[oldUid] && meta && meta.dtS && meta.dtE) {
+        cancelledCount += 1;
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:${oldUid}`,
+          `SEQUENCE:${seq + 1}`,
+          "STATUS:CANCELLED",
+          `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+          `DTSTART;TZID=America/Denver:${meta.dtS}`,
+          `DTEND;TZID=America/Denver:${meta.dtE}`,
+          `SUMMARY:CANCELADO · ${meta.summary || "Turno modificado"}`,
+          "END:VEVENT"
+        );
+      }
+    });
+
+    // Also include uncompleted personal tasks within the near window
     (state.tasks || []).filter((t) => !t.done).forEach((t) => {
       const d = parseIsoDate(t.dateIso);
       const [h, m] = (t.timeHhmm || "15:15").split(":").map(Number);
       lines.push(
         "BEGIN:VEVENT",
         `UID:${t.id}@liamcourtot.github.io`,
+        `SEQUENCE:${seq}`,
         `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
         `DTSTART;TZID=America/Denver:${fmt(d, t.timeHhmm)}`,
         `DTEND;TZID=America/Denver:${fmt(d, `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`)}`,
@@ -2230,17 +2538,92 @@
       );
     });
 
+    state.icsSyncedEvents = nextSynced;
+    state.icsPendingSync = false;
+    saveState();
+    renderDashboard();
+    renderSchedule();
+
     lines.push("END:VCALENDAR");
     const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "alarmas-beaver-creek-checkin-turnos.ics";
+    a.download = `avisos-beaver-creek-${rangeDays}dias.ics`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("Alarmas listas — aceptalas en el Calendario de tu iPhone (incluye Check-In y Check-Out)");
+    showToast(
+      cancelledCount > 0
+        ? `Avisos actualizados (${rangeDays} días · ${cancelledCount} turno(s) viejo(s) cancelado(s))`
+        : `Avisos de los próximos ${rangeDays} días listos para tu iPhone`
+    );
+  }
+
+  function purgeLegacy75DayIcs() {
+    const pad = (n) => String(n).padStart(2, "0");
+    const fmt = (d, hhmm) => {
+      const [h, m] = (hhmm || "12:00").split(":").map(Number);
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`;
+    };
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Beaver Creek Hub//Cleanup v8//ES",
+      "CALSCALE:GREGORIAN", "METHOD:CANCEL", "X-WR-CALNAME:Beaver Creek (Liam)", "X-WR-TIMEZONE:America/Denver"
+    ];
+    const start = new Date(2026, 11, 27);
+    for (let i = 0; i < 85; i++) {
+      const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const ts = cur.getTime();
+      for (let idx = 0; idx < 3; idx++) {
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:bc-sh-${ts}-${idx}@liamcourtot.github.io`,
+          "SEQUENCE:99",
+          "STATUS:CANCELLED",
+          `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+          `DTSTART;TZID=America/Denver:${fmt(cur, "09:00")}`,
+          `DTEND;TZID=America/Denver:${fmt(cur, "10:00")}`,
+          "SUMMARY:CANCELADO",
+          "END:VEVENT",
+          "BEGIN:VEVENT",
+          `UID:bc-out-${ts}-${idx}@liamcourtot.github.io`,
+          "SEQUENCE:99",
+          "STATUS:CANCELLED",
+          `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+          `DTSTART;TZID=America/Denver:${fmt(cur, "15:00")}`,
+          `DTEND;TZID=America/Denver:${fmt(cur, "15:05")}`,
+          "SUMMARY:CANCELADO",
+          "END:VEVENT"
+        );
+      }
+    }
+    Object.entries(state.icsSyncedEvents || {}).forEach(([uid, meta]) => {
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        "SEQUENCE:99",
+        "STATUS:CANCELLED",
+        `DTSTAMP:${fmt(new Date(), "12:00")}Z`,
+        `DTSTART;TZID=America/Denver:${meta.dtS || "20270101T090000"}`,
+        `DTEND;TZID=America/Denver:${meta.dtE || "20270101T100000"}`,
+        "SUMMARY:CANCELADO",
+        "END:VEVENT"
+      );
+    });
+    state.icsSyncedEvents = {};
+    saveState();
+    lines.push("END:VCALENDAR");
+    const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "limpiar-eventos-viejos-beaver-creek.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Archivo de limpieza generado — aceptalo o borrá el calendario «Beaver Creek» en iOS");
   }
 
   // ==================== TAB 4: KJUS & VAIL STOCK ====================
@@ -2558,6 +2941,7 @@
   function buildShareSyncUrl() {
     const payload = {
       activePhase: state.activePhase, rates: state.rates, schedules: state.schedules,
+      dateOverrides: state.dateOverrides,
       tasks: state.tasks, timeLogs: (state.timeLogs || []).map((l) => ({ ...l, photoIds: [] })),
       customProducts: state.customProducts, sizeStatusMap: state.sizeStatusMap, vailQueue: state.vailQueue
     };
@@ -2717,6 +3101,25 @@
         return;
       }
       if (e.target.closest("[data-open-pip-clock]") || e.target.closest("#btn-open-pip-clock")) { launchFloatingPipClock(); return; }
+      if (e.target.closest("#btn-fcd-pop-pip")) {
+        const video = ensurePipStreamWarm();
+        const ok = tryRequestNativePipSync(video);
+        if (!ok) showToast("Tocá el botón ⧉ PiP esquina inferior derecha del video del reloj");
+        return;
+      }
+      if (e.target.closest("#btn-fcd-close")) {
+        showPipDock = false;
+        syncFloatingClockDock();
+        return;
+      }
+      if (e.target.closest("#btn-fcd-wakelock")) {
+        toggleScreenWakeLock();
+        return;
+      }
+      if (e.target.closest("[data-sync-ics-now]")) {
+        generateIcsFullSeason();
+        return;
+      }
       if (e.target.closest("[data-open-iphone-setup]")) {
         document.getElementById("iphone-sync-drawer")?.classList.remove("hidden");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2725,6 +3128,8 @@
       if (e.target.closest("[data-action-cancel-punch]")) {
         state.livePunch.active = false; state.livePunch.onBreak = false;
         showManualCheckoutPanel = false;
+        showPipDock = false;
+        syncFloatingClockDock();
         document.title = "Beaver Creek Hub · Liam";
         saveState(); renderAll(); showToast("Fichada cancelada");
         return;
@@ -2794,12 +3199,76 @@
         return;
       }
 
-      // Mini-scheduler day pick
+      // Mini-scheduler day pick & per-date quick edit/remove/add
       const dashPick = e.target.closest("[data-dash-pick-day]");
       if (dashPick) {
         state.dashSelectedIso = dashPick.getAttribute("data-dash-pick-day");
+        dashInlineEditTarget = null;
         saveState();
         renderDashboard();
+        return;
+      }
+      const dashRmShift = e.target.closest("[data-dash-remove-shift]");
+      if (dashRmShift) {
+        const [iso, sid] = dashRmShift.getAttribute("data-dash-remove-shift").split("|");
+        removeShiftOnDate(iso, sid);
+        return;
+      }
+      const dashAddShift = e.target.closest("[data-dash-add-shift]");
+      if (dashAddShift) {
+        dashInlineEditTarget = { iso: dashAddShift.getAttribute("data-dash-add-shift"), shiftId: null, scope: "date" };
+        renderDashInlineDayEditor();
+        return;
+      }
+      const dashEdShift = e.target.closest("[data-dash-edit-shift]");
+      if (dashEdShift) {
+        const [iso, sid] = dashEdShift.getAttribute("data-dash-edit-shift").split("|");
+        dashInlineEditTarget = { iso, shiftId: sid, scope: "date" };
+        renderDashInlineDayEditor();
+        return;
+      }
+      if (e.target.closest("[data-dash-cancel-inline]")) {
+        dashInlineEditTarget = null;
+        renderDashInlineDayEditor();
+        return;
+      }
+      const dashResetDay = e.target.closest("[data-dash-reset-day]");
+      if (dashResetDay) {
+        resetDateOverride(dashResetDay.getAttribute("data-dash-reset-day"));
+        return;
+      }
+      if (e.target.closest("#btn-die-save") && dashInlineEditTarget) {
+        const { iso, shiftId } = dashInlineEditTarget;
+        const job = document.getElementById("die-job").value;
+        const start = document.getElementById("die-start").value;
+        const end = document.getElementById("die-end").value;
+        const scope = document.getElementById("die-scope").value;
+        const dObj = parseIsoDate(iso);
+        const ph = phaseForDate(dObj);
+        const dayKey = (DAYS.find((x) => x.index === dObj.getDay()) || DAYS[0]).key;
+
+        if (scope === "template") {
+          const list = state.schedules[ph][dayKey] || [];
+          if (shiftId) {
+            const found = list.find((s) => s.id === shiftId);
+            if (found) { found.job = job; found.start = start; found.end = end; }
+            else list.push({ id: "sh_" + Date.now(), job, start, end, note: "" });
+          } else {
+            list.push({ id: "sh_" + Date.now(), job, start, end, note: "" });
+          }
+          state.schedules[ph][dayKey] = list;
+          if (state.dateOverrides && state.dateOverrides[iso]) delete state.dateOverrides[iso];
+        } else {
+          const list = ensureDateOverrideList(iso);
+          if (shiftId) {
+            const found = list.find((s) => s.id === shiftId);
+            if (found) { found.job = job; found.start = start; found.end = end; }
+          } else {
+            list.push({ id: "sh_" + Date.now(), job, start, end, note: "" });
+          }
+        }
+        dashInlineEditTarget = null;
+        markScheduleModified(`Horario actualizado (${formatShortDateEs(iso)})`);
         return;
       }
 
@@ -2888,14 +3357,35 @@
       const useOpt = e.target.closest("[data-use-option]");
       if (useOpt) {
         const opt = buildAllOptions().find((o) => o.id === useOpt.getAttribute("data-use-option"));
-        if (opt) { state.schedules[opt.phase] = clone(opt.schedule); state.activePhase = opt.phase; state.schedView = "month"; saveState(); renderAll(); showToast("Opción aplicada"); }
+        if (opt) { state.schedules[opt.phase] = clone(opt.schedule); state.activePhase = opt.phase; state.schedView = "month"; markScheduleModified("Opción aplicada · Avisos actualizados"); }
+        return;
+      }
+
+      const addDateShift = e.target.closest("[data-add-date-shift]");
+      if (addDateShift) {
+        const iso = addDateShift.getAttribute("data-add-date-shift");
+        const dObj = parseIsoDate(iso);
+        const ph = phaseForDate(dObj);
+        const dk = (DAYS.find((x) => x.index === dObj.getDay()) || DAYS[0]).key;
+        const list = ensureDateOverrideList(iso);
+        const ns = { id: "sh_" + Date.now(), job: list.some((s) => s.job === "hyatt") ? "kjus" : "hyatt", start: list.length ? "15:15" : "06:30", end: list.length ? "19:15" : "15:00", note: "" };
+        list.push(ns);
+        editingTarget = { iso, phase: ph, dayKey: dk, shiftId: ns.id };
+        markScheduleModified(`Turno agregado al ${formatShortDateEs(iso)}`);
+        setTimeout(() => document.getElementById("shift-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
         return;
       }
 
       const editPill = e.target.closest("[data-edit-day]");
       if (editPill) {
-        editingTarget = { phase: editPill.getAttribute("data-edit-phase") || state.activePhase, dayKey: editPill.getAttribute("data-edit-day"), shiftId: editPill.getAttribute("data-edit-id") };
+        editingTarget = {
+          iso: editPill.getAttribute("data-edit-iso") || null,
+          phase: editPill.getAttribute("data-edit-phase") || state.activePhase,
+          dayKey: editPill.getAttribute("data-edit-day"),
+          shiftId: editPill.getAttribute("data-edit-id")
+        };
         renderShiftEditor();
+        setTimeout(() => document.getElementById("shift-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
         return;
       }
       const addDay = e.target.closest("[data-add-day]");
@@ -2903,22 +3393,47 @@
         const ph = addDay.getAttribute("data-add-phase") || state.activePhase, dk = addDay.getAttribute("data-add-day");
         const list = state.schedules[ph][dk] || [];
         const ns = { id: "sh_" + Date.now(), job: list.some((s) => s.job === "hyatt") ? "kjus" : "hyatt", start: list.length ? "15:15" : "06:30", end: list.length ? "19:15" : "15:00", note: "" };
-        list.push(ns); state.schedules[ph][dk] = list; editingTarget = { phase: ph, dayKey: dk, shiftId: ns.id };
-        saveState(); renderSchedule();
+        list.push(ns); state.schedules[ph][dk] = list; editingTarget = { iso: null, phase: ph, dayKey: dk, shiftId: ns.id };
+        markScheduleModified("Turno agregado");
         return;
       }
       if (e.target.closest("#btn-close-editor")) { editingTarget = null; renderShiftEditor(); return; }
       if (e.target.closest("#btn-save-shift") && editingTarget) {
         const ph = editingTarget.phase || state.activePhase;
-        const s = (state.schedules[ph][editingTarget.dayKey] || []).find((x) => x.id === editingTarget.shiftId);
-        if (s) { s.job = document.getElementById("ed-job").value; s.start = document.getElementById("ed-start").value; s.end = document.getElementById("ed-end").value; s.note = document.getElementById("ed-note").value; }
-        editingTarget = null; saveState(); renderAll();
+        const scopeEl = document.getElementById("ed-scope");
+        const useDateScope = editingTarget.iso && (!scopeEl || scopeEl.value === "date");
+        const newJob = document.getElementById("ed-job").value;
+        const newStart = document.getElementById("ed-start").value;
+        const newEnd = document.getElementById("ed-end").value;
+        const newNote = document.getElementById("ed-note")?.value || "";
+
+        if (useDateScope) {
+          const list = ensureDateOverrideList(editingTarget.iso);
+          const s = list.find((x) => x.id === editingTarget.shiftId);
+          if (s) { s.job = newJob; s.start = newStart; s.end = newEnd; s.note = newNote; }
+        } else {
+          const s = (state.schedules[ph][editingTarget.dayKey] || []).find((x) => x.id === editingTarget.shiftId);
+          if (s) { s.job = newJob; s.start = newStart; s.end = newEnd; s.note = newNote; }
+          if (editingTarget.iso && state.dateOverrides && state.dateOverrides[editingTarget.iso]) {
+            delete state.dateOverrides[editingTarget.iso];
+          }
+        }
+        editingTarget = null;
+        markScheduleModified("Horario modificado · Avisos actualizados");
         return;
       }
       if (e.target.closest("#btn-delete-shift") && editingTarget) {
         const ph = editingTarget.phase || state.activePhase;
-        state.schedules[ph][editingTarget.dayKey] = (state.schedules[ph][editingTarget.dayKey] || []).filter((x) => x.id !== editingTarget.shiftId);
-        editingTarget = null; saveState(); renderAll();
+        const scopeEl = document.getElementById("ed-scope");
+        const useDateScope = editingTarget.iso && (!scopeEl || scopeEl.value === "date");
+        if (useDateScope) {
+          const list = ensureDateOverrideList(editingTarget.iso);
+          state.dateOverrides[editingTarget.iso] = list.filter((x) => x.id !== editingTarget.shiftId);
+        } else {
+          state.schedules[ph][editingTarget.dayKey] = (state.schedules[ph][editingTarget.dayKey] || []).filter((x) => x.id !== editingTarget.shiftId);
+        }
+        editingTarget = null;
+        markScheduleModified("Turno eliminado · Avisos actualizados");
         return;
       }
 
@@ -3068,6 +3583,11 @@
 
     document.getElementById("btn-download-ics").addEventListener("click", generateIcsFullSeason);
     document.getElementById("btn-dl-ics-2").addEventListener("click", generateIcsFullSeason);
+    document.getElementById("btn-purge-legacy-ics")?.addEventListener("click", purgeLegacy75DayIcs);
+    document.getElementById("ics-range-days")?.addEventListener("change", (e) => {
+      state.icsRangeDays = Number(e.target.value) || 7;
+      saveState();
+    });
     document.getElementById("btn-enable-web-notif")?.addEventListener("click", requestWebNotifications);
     [["chk-ics-1d", "icsAlert1d"], ["chk-ics-pre", "icsAlertPre"], ["chk-ics-checkin", "icsAlertCheckin"], ["chk-ics-checkout", "icsAlertCheckout"]].forEach(([id, key]) => {
       document.getElementById(id)?.addEventListener("change", (e) => {
@@ -3156,6 +3676,7 @@
   function renderAll() {
     applyTheme();
     syncNotificationUi();
+    syncFloatingClockDock();
     switchTab(state.activeTab || "dashboard", false);
     renderDashboard();
     renderTrackerTab();
@@ -3179,6 +3700,20 @@
     if (mq.addEventListener) {
       mq.addEventListener("change", () => { if (state.themeMode === "auto") applyTheme(); });
     }
+  }
+
+  // Pre-warm PiP video stream on first touch if an active shift was restored from storage
+  document.addEventListener("pointerdown", () => {
+    if (state.livePunch && state.livePunch.active) ensurePipStreamWarm();
+  }, { once: true, passive: true });
+
+  const pipVidEl = document.getElementById("pip-video");
+  if (pipVidEl) {
+    pipVidEl.addEventListener("enterpictureinpicture", () => { pipActive = true; });
+    pipVidEl.addEventListener("leavepictureinpicture", () => { pipActive = false; });
+    pipVidEl.addEventListener("webkitpresentationmodechanged", () => {
+      pipActive = pipVidEl.webkitPresentationMode === "picture-in-picture";
+    });
   }
 
   bindEvents();

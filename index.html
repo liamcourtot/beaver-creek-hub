@@ -104,10 +104,18 @@
             </div>
 
             <div class="paper-block" style="display:grid;gap:10px;">
-              <strong>Paso 2 · Activar los avisos de Turnos + Check-In + Check-Out en el iPhone</strong>
+              <strong>Paso 2 · Avisos dinámicos de Turnos + Check-In + Check-Out (sin llenar tu calendario)</strong>
               <p style="font-size:0.84375rem;color:var(--ink-soft);">
-                Elegí qué avisos querés recibir y tocá el botón negro: tu iPhone los guarda en el Calendario nativo (suenan aunque el teléfono esté bloqueado y traen el link directo para entrar a fichar):
+                Para no cargarte meses enteros de eventos fijos, sincronizá <strong>solo los próximos días o esta semana</strong>. Si cambiás un turno (ej: sacás KJUS del martes y lo pasás al miércoles), tocás <strong>«Actualizar avisos en iPhone»</strong> y cancela el turno viejo cargando el nuevo:
               </p>
+              <div>
+                <label class="field-label" for="ics-range-days">Cuántos días pasar al Calendario del iPhone</label>
+                <select class="select" id="ics-range-days">
+                  <option value="2">Solo Hoy y Mañana (2 días · mínimo)</option>
+                  <option value="7" selected>Solo esta semana (7 días · Recomendado)</option>
+                  <option value="14">Próximas 2 semanas (14 días)</option>
+                </select>
+              </div>
               <div style="display:grid;gap:8px;font-size:0.875rem;">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
                   <input type="checkbox" id="chk-ics-1d" checked />
@@ -127,9 +135,13 @@
                 </label>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-                <button type="button" class="btn btn-primary" id="btn-download-ics">Activar estas alarmas en mi iPhone (.ics)</button>
+                <button type="button" class="btn btn-primary" id="btn-download-ics">Sincronizar semana en mi iPhone (.ics)</button>
                 <button type="button" class="btn btn-sm" id="btn-enable-web-notif">Permitir notificaciones de la App</button>
+                <button type="button" class="btn btn-sm" id="btn-purge-legacy-ics">Limpiar eventos viejos de 2 meses</button>
               </div>
+              <p style="font-size:0.78125rem;color:var(--muted);">
+                Tip rápido: si antes se te cargaron muchos eventos en un calendario aparte en iOS, también podés abrir la app <strong>Calendario</strong> del iPhone &rarr; <strong>Calendarios</strong> (abajo al centro) &rarr; tocar la <strong>(i)</strong> en «Beaver Creek» &rarr; <strong>Eliminar calendario</strong>, y después sincronizar solo tus 7 días acá.
+              </p>
             </div>
 
             <div class="split-grid" style="margin-top:0;">
@@ -185,7 +197,9 @@
               </div>
             </div>
             <div class="mini-sched-grid" id="dash-mini-scheduler"></div>
+            <div id="dash-schedule-sync-bar"></div>
             <div class="mini-sched-detail" id="dash-mini-day-detail"></div>
+            <div id="dash-inline-day-editor" class="hidden" style="padding:12px 14px;border-top:1px solid var(--line);background:var(--surface);"></div>
           </div>
 
           <!-- 5. NOTAS, TRÁMITES Y AVISOS SINCRONIZADOS (HR, BANCO, PERSONAL) -->
@@ -833,9 +847,30 @@
     </div>
   </div>
 
-  <!-- Canvas + Video ocultos para el Reloj Flotante Picture-in-Picture en iPhone -->
-  <canvas id="pip-canvas" width="440" height="220" class="hidden"></canvas>
-  <video id="pip-video" muted playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0;"></video>
+  <!-- Canvas offscreen (NO display:none para que WebKit codifique frames reales) + Dock de Reloj Flotante iOS -->
+  <canvas id="pip-canvas" width="480" height="240" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:480px;height:240px;pointer-events:none;"></canvas>
+
+  <aside id="floating-clock-dock" class="floating-clock-dock hidden" aria-label="Reloj Flotante en vivo">
+    <div class="fcd-head">
+      <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+        <span class="checkin-orange-spark" aria-hidden="true"></span>
+        <strong id="fcd-job-label" style="font-size:0.8125rem;white-space:nowrap;">KJUS</strong>
+        <span class="mono" id="fcd-live-timer" data-live-timer style="font-size:1.0625rem;font-weight:700;">00:00:00</span>
+        <span class="mono" id="fcd-live-pay" data-live-pay style="font-size:0.84375rem;color:#FF6624;font-weight:600;">$0.00</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="fcd-btn" id="btn-fcd-pop-pip" title="Abrir ventana flotante fuera de la app">Ventana iOS</button>
+        <button type="button" class="fcd-btn" id="btn-fcd-close" aria-label="Ocultar barra flotante">&times;</button>
+      </div>
+    </div>
+    <div class="fcd-video-wrap" id="fcd-video-wrap">
+      <video id="pip-video" muted playsinline controls class="pip-live-video"></video>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">
+        <span style="font-size:0.75rem;color:#DDD6C8;">Tocá el ícono <strong>⧉ PiP</strong> del reproductor o «Ventana iOS» para llevarlo sobre otras apps.</span>
+        <button type="button" class="fcd-btn" id="btn-fcd-wakelock">Pantalla siempre activa</button>
+      </div>
+    </div>
+  </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
