@@ -88,6 +88,13 @@
       </header>
 
       <div class="content-wrap">
+        <!-- BANNER AUTOMÁTICO CUANDO VIENE DESDE LA APP A SAFARI PARA SACAR LA MINI VENTANA FLOTANTE DE iOS -->
+        <div id="autopip-safari-banner" class="hidden" style="margin-bottom:14px;">
+          <button type="button" class="btn btn-giant btn-accent" id="btn-trigger-autopip">
+            ⧉ Activar Mini Ventana Flotante de iOS ahora (sobre todo tu iPhone)
+          </button>
+        </div>
+
         <!-- PANEL PASO A PASO: CONFIGURAR EN IPHONE, AVISOS DE CHECK-IN/OUT & SINCRONIZACIÓN -->
         <section class="surface surface-pad hidden" id="iphone-sync-drawer" style="margin-bottom:18px;" aria-labelledby="title-sync">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
@@ -847,29 +854,26 @@
     </div>
   </div>
 
-  <!-- Canvas offscreen (NO display:none para que WebKit codifique frames reales) + Dock de Reloj Flotante iOS -->
-  <canvas id="pip-canvas" width="480" height="240" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:480px;height:240px;pointer-events:none;"></canvas>
+  <!-- Video MP4 H.264 real de 11h para que el Picture-in-Picture nativo de iOS funcione en iPhone + Mini Ventanita estilo iOS arrastrable -->
+  <video id="pip-video" src="./pip-stopwatch.mp4" preload="auto" muted playsinline style="position:fixed;right:14px;bottom:74px;width:180px;height:90px;opacity:0.01;pointer-events:none;z-index:1;"></video>
 
-  <aside id="floating-clock-dock" class="floating-clock-dock hidden" aria-label="Reloj Flotante en vivo">
-    <div class="fcd-head">
-      <div style="display:flex;align-items:center;gap:7px;min-width:0;">
-        <span class="checkin-orange-spark" aria-hidden="true"></span>
-        <strong id="fcd-job-label" style="font-size:0.8125rem;white-space:nowrap;">KJUS</strong>
-        <span class="mono" id="fcd-live-timer" data-live-timer style="font-size:1.0625rem;font-weight:700;">00:00:00</span>
-        <span class="mono" id="fcd-live-pay" data-live-pay style="font-size:0.84375rem;color:#FF6624;font-weight:600;">$0.00</span>
+  <aside id="floating-clock-dock" class="ios-mini-pip hidden" data-corner="tr" aria-label="Mini ventana flotante de horas">
+    <div class="imp-top">
+      <div class="imp-badge">
+        <span class="checkin-orange-spark" style="width:7px;height:7px;" aria-hidden="true"></span>
+        <span id="fcd-job-label">KJUS</span>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" class="fcd-btn" id="btn-fcd-pop-pip" title="Abrir ventana flotante fuera de la app">Ventana iOS</button>
-        <button type="button" class="fcd-btn" id="btn-fcd-close" aria-label="Ocultar barra flotante">&times;</button>
+      <div class="imp-actions">
+        <button type="button" class="imp-icon-btn" id="btn-fcd-pop-pip" title="Flotar fuera de la app sobre todo el iPhone">⧉</button>
+        <button type="button" class="imp-icon-btn" id="btn-fcd-close" aria-label="Cerrar mini ventana">&times;</button>
       </div>
     </div>
-    <div class="fcd-video-wrap" id="fcd-video-wrap">
-      <video id="pip-video" muted playsinline controls class="pip-live-video"></video>
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">
-        <span style="font-size:0.75rem;color:#DDD6C8;">Tocá el ícono <strong>⧉ PiP</strong> del reproductor o «Ventana iOS» para llevarlo sobre otras apps.</span>
-        <button type="button" class="fcd-btn" id="btn-fcd-wakelock">Pantalla siempre activa</button>
-      </div>
+    <div class="imp-digits mono" id="fcd-live-timer" data-live-timer>00:00:00</div>
+    <div class="imp-sub">
+      <span class="mono" id="fcd-live-pay" data-live-pay style="color:#FF6624;font-weight:700;">$0.00</span>
+      <span class="mono" id="fcd-in-time" style="color:#ADA699;">In --:--</span>
     </div>
+    <a id="btn-fcd-safari-pip" href="#" class="imp-safari-link hidden">⧉ Flotar sobre otras apps (Safari)</a>
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

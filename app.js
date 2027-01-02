@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bc_alpine_hub_v8";
-  const LEGACY_KEYS = ["bc_alpine_hub_v7", "bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
+  const STORAGE_KEY = "bc_alpine_hub_v10";
+  const LEGACY_KEYS = ["bc_alpine_hub_v8", "bc_alpine_hub_v7", "bc_alpine_hub_v6", "bc_alpine_hub_v5", "bc_alpine_hub_v4", "bc_alpine_hub_v3", "bc_obhivion_hub_v2"];
   const MEDIA_DB_NAME = "bc_hub_media_db";
   const MEDIA_STORE = "photos";
   const APP_PUBLIC_URL = "https://liamcourtot.github.io/beaver-creek-hub/";
@@ -16,8 +16,8 @@
   let userPickedPunchJob = false;
   let pipActive = false;
   let showPipDock = false;
-  let pipStream = null;
-  let wakeLockSentinel = null;
+  let pipCaptionTrack = null;
+  let pipCaptionCue = null;
   let showManualCheckoutPanel = false;
   let dashInlineEditTarget = null; // { iso, shiftId | null, scope: "date" | "template" }
   const firedReminders = new Set();
@@ -402,7 +402,7 @@
         ...base,
         ...saved,
         ...(fromHash || {}),
-        livePunch: { ...base.livePunch, ...(saved.livePunch || {}) },
+        livePunch: { ...base.livePunch, ...(saved.livePunch || {}), ...((fromHash && fromHash.livePunch) || {}) },
         timeLogs: Array.isArray((fromHash && fromHash.timeLogs) || saved.timeLogs)
           ? ((fromHash && fromHash.timeLogs) || saved.timeLogs)
           : [],
@@ -817,68 +817,62 @@
     return { job: "kjus", shift: null, isNow: false, alertText: "Elegí tu trabajo abajo para hacer Check-In", shortTopText: "Sin turnos próximos" };
   }
 
-  // ==================== FLOATING iOS PICTURE-IN-PICTURE LIVE CLOCK ====================
-  function drawPipClockFrame() {
-    const canvas = document.getElementById("pip-canvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+  // ==================== REAL H.264 MP4 iOS PICTURE-IN-PICTURE + DRAGGABLE MINI WINDOW ====================
+  function syncPipMp4Video(shouldPlay) {
+    const video = document.getElementById("pip-video");
+    if (!video) return null;
     const snap = computeLivePunchSnapshot();
     const job = JOBS[state.livePunch.job] || JOBS.kjus;
+    const targetSec = Math.min(39590, Math.max(0, snap.netSec));
 
-    ctx.fillStyle = "#18191C";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = "#FF5000";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
-
-    ctx.save();
-    ctx.textAlign = "center";
-
-    ctx.fillStyle = snap.onBreak ? "#EAD7B3" : "#FF6624";
-    ctx.font = "700 20px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(snap.active ? `${snap.onBreak ? "EN BREAK" : "EN TURNO"} · ${job.short.toUpperCase()}` : "LISTO PARA FICHAR", canvas.width / 2, 48);
-
-    ctx.fillStyle = "#F2EDE4";
-    ctx.font = "700 68px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(formatStopwatch(snap.netSec), canvas.width / 2, 118);
-
-    ctx.fillStyle = "#FF6624";
-    ctx.font = "600 25px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(`${formatUsdExact(snap.livePay)} hoy · In ${state.livePunch.checkInHhmm || "--:--"}`, canvas.width / 2, 160);
-
-    ctx.restore();
-
-    if (pipStream) {
-      const tracks = pipStream.getVideoTracks ? pipStream.getVideoTracks() : [];
-      if (tracks[0] && typeof tracks[0].requestFrame === "function") {
-        try { tracks[0].requestFrame(); } catch (_) {}
+    if (video.readyState >= 1) {
+      if (Math.abs((video.currentTime || 0) - targetSec) > 1.8) {
+        try { video.currentTime = targetSec; } catch (_) {}
       }
+      if (!snap.active || snap.onBreak) {
+        if (!video.paused) video.pause();
+      } else if (shouldPlay && video.paused) {
+        const p = video.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } else if (shouldPlay) {
+      video.addEventListener("loadedmetadata", () => {
+        try { video.currentTime = computeLivePunchSnapshot().netSec; } catch (_) {}
+        if (state.livePunch.active && !state.livePunch.onBreak) {
+          const p = video.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      }, { once: true });
+      video.load();
     }
+
+    // Update live WebVTT caption inside iOS PiP window (shows Job + $USD + Check-In time!)
+    try {
+      if (!pipCaptionTrack && typeof video.addTextTrack === "function" && typeof window.VTTCue === "function") {
+        pipCaptionTrack = video.addTextTrack("captions", "Turno", "es");
+        pipCaptionTrack.mode = "showing";
+        pipCaptionCue = new window.VTTCue(0, 39600, "");
+        pipCaptionTrack.addCue(pipCaptionCue);
+      }
+      if (pipCaptionCue) {
+        pipCaptionCue.text = snap.active
+          ? `${job.short} · ${formatUsdExact(snap.livePay)} · In ${state.livePunch.checkInHhmm || "--:--"}`
+          : "";
+      }
+    } catch (_) {}
+
+    return video;
   }
 
   function ensurePipStreamWarm() {
-    const canvas = document.getElementById("pip-canvas");
-    const video = document.getElementById("pip-video");
-    if (!canvas || !video || typeof canvas.captureStream !== "function") return null;
-    drawPipClockFrame();
-    if (!pipStream) {
-      try {
-        pipStream = canvas.captureStream(4);
-      } catch (_) {
-        try { pipStream = canvas.captureStream(); } catch (_2) { return null; }
-      }
-    }
-    if (video.srcObject !== pipStream) {
-      video.srcObject = pipStream;
-    }
-    setTimeout(drawPipClockFrame, 40);
-    setTimeout(drawPipClockFrame, 140);
-    if (video.paused) {
-      const p = video.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    }
-    return video;
+    return syncPipMp4Video(true);
+  }
+
+  function buildSafariAutopipUrl() {
+    const baseSync = buildShareSyncUrl();
+    const hashIdx = baseSync.indexOf("#");
+    const hashPart = hashIdx >= 0 ? baseSync.slice(hashIdx) : "";
+    return `x-safari-https://liamcourtot.github.io/beaver-creek-hub/?autopip=1${hashPart}`;
   }
 
   function syncFloatingClockDock() {
@@ -894,13 +888,21 @@
     const jobLbl = document.getElementById("fcd-job-label");
     const tEl = document.getElementById("fcd-live-timer");
     const pEl = document.getElementById("fcd-live-pay");
-    if (jobLbl) jobLbl.textContent = snap.onBreak ? `${job.short} (Break)` : job.short;
+    const inEl = document.getElementById("fcd-in-time");
+    if (jobLbl) jobLbl.textContent = snap.onBreak ? `${job.short} · BREAK` : job.short;
     if (tEl) tEl.textContent = formatStopwatch(snap.netSec);
     if (pEl) pEl.textContent = formatUsdExact(snap.livePay);
-    const wlBtn = document.getElementById("btn-fcd-wakelock");
-    if (wlBtn) {
-      wlBtn.classList.toggle("is-active", Boolean(wakeLockSentinel));
-      wlBtn.textContent = wakeLockSentinel ? "Pantalla activa ✓" : "Pantalla siempre activa";
+    if (inEl) inEl.textContent = `In ${state.livePunch.checkInHhmm || "--:--"}`;
+
+    const safariLink = document.getElementById("btn-fcd-safari-pip");
+    if (safariLink) {
+      const isIosStandalone = Boolean(window.navigator && window.navigator.standalone);
+      if (isIosStandalone && !pipActive) {
+        safariLink.href = buildSafariAutopipUrl();
+        safariLink.classList.remove("hidden");
+      } else {
+        safariLink.classList.add("hidden");
+      }
     }
   }
 
@@ -917,11 +919,12 @@
         pipActive = false;
         return true;
       }
-      // 1. iOS Safari / WebKit synchronous presentation mode API (must run WITHOUT await before it!)
+      // 1. Native iOS Safari / WebKit H.264 MP4 Picture-in-Picture (real iOS floating mini-window!)
       if (typeof video.webkitSupportsPresentationMode === "function" && video.webkitSupportsPresentationMode("picture-in-picture")) {
         video.webkitSetPresentationMode("picture-in-picture");
         pipActive = true;
-        showToast("Reloj flotante iOS activado — podés salir a otras apps");
+        syncFloatingClockDock();
+        showToast("Mini ventana iOS activada — podés salir a cualquier app");
         return true;
       }
       // 2. Standard Picture-in-Picture API
@@ -929,7 +932,8 @@
         video.requestPictureInPicture()
           .then(() => {
             pipActive = true;
-            showToast("Reloj flotante activado — podés cambiar de app");
+            syncFloatingClockDock();
+            showToast("Mini ventana flotante activada — podés salir a otras apps");
           })
           .catch(() => {});
         return true;
@@ -940,42 +944,70 @@
 
   function launchFloatingPipClock() {
     if (!state.livePunch.active) {
-      showToast("Primero hacé Check-In para activar el reloj flotante");
+      showToast("Primero hacé Check-In para abrir la mini ventana flotante");
       return;
     }
     showPipDock = true;
-    syncFloatingClockDock();
-    const video = ensurePipStreamWarm();
+    const video = syncPipMp4Video(true);
     const popped = tryRequestNativePipSync(video);
+    syncFloatingClockDock();
     if (!popped) {
-      // If video metadata just started loading on this first tap, give him the live dock + 1-tap PiP button ready!
-      showToast("Reloj flotante activo abajo — tocá «Ventana iOS» o el ícono ⧉ PiP para sacarlo fuera de la app");
+      if (window.navigator && window.navigator.standalone) {
+        showToast("Mini ventana activa (podés arrastrarla o tocar el botón naranja para sacarla sobre otras apps)");
+      } else {
+        showToast("Mini ventana activa en esquina — tocá ⧉ para sacarla fuera del navegador");
+      }
     }
   }
 
-  async function toggleScreenWakeLock() {
-    if (!("wakeLock" in navigator)) {
-      showToast("Tu versión de iOS no soporta bloqueo de pantalla desde web");
-      return;
-    }
-    try {
-      if (wakeLockSentinel) {
-        await wakeLockSentinel.release();
-        wakeLockSentinel = null;
-        syncFloatingClockDock();
-        showToast("Bloqueo automático de pantalla normal");
-      } else {
-        wakeLockSentinel = await navigator.wakeLock.request("screen");
-        wakeLockSentinel.addEventListener("release", () => {
-          wakeLockSentinel = null;
-          syncFloatingClockDock();
-        });
-        syncFloatingClockDock();
-        showToast("Pantalla siempre encendida mientras tengas el reloj abierto");
-      }
-    } catch (_) {
-      showToast("Mantené esta pantalla visible para activar Pantalla siempre activa");
-    }
+  function initMiniWindowDrag() {
+    const el = document.getElementById("floating-clock-dock");
+    if (!el) return;
+    let dragging = false;
+    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    el.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") || e.target.closest("a")) return;
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      el.classList.add("is-dragging");
+      el.style.left = `${origLeft}px`;
+      el.style.top = `${origTop}px`;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const nx = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, origLeft + (e.clientX - startX)));
+      const ny = Math.max(54, Math.min(window.innerHeight - el.offsetHeight - 68, origTop + (e.clientY - startY)));
+      el.style.left = `${nx}px`;
+      el.style.top = `${ny}px`;
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove("is-dragging");
+      const rect = el.getBoundingClientRect();
+      const midX = rect.left + rect.width / 2;
+      const midY = rect.top + rect.height / 2;
+      const corner = (midY < window.innerHeight / 2 ? "t" : "b") + (midX < window.innerWidth / 2 ? "l" : "r");
+      el.style.left = "";
+      el.style.top = "";
+      el.style.right = "";
+      el.style.bottom = "";
+      el.setAttribute("data-corner", corner);
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+
+    el.addEventListener("pointerup", finishDrag);
+    el.addEventListener("pointercancel", finishDrag);
   }
 
   // ==================== LIVE TIME CLOCK ENGINE ====================
@@ -1043,6 +1075,8 @@
     state.livePunch.currentBreakStartEpoch = Date.now();
     state.livePunch.currentBreakStartHhmm = mt.hhmm;
     saveState();
+    syncPipMp4Video(false);
+    syncFloatingClockDock();
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Break iniciado (${mt.hhmm})`);
@@ -1063,6 +1097,8 @@
     state.livePunch.currentBreakStartEpoch = null;
     state.livePunch.currentBreakStartHhmm = "";
     saveState();
+    syncPipMp4Video(true);
+    syncFloatingClockDock();
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Fin de break (${mins} min)`);
@@ -1074,6 +1110,8 @@
     state.livePunch.checkInHhmm = clean;
     state.livePunch.checkInEpoch = epochFromMountainHhmm(clean);
     saveState();
+    syncPipMp4Video(true);
+    syncFloatingClockDock();
     renderCheckinHeroes();
     updateClockBanner();
     showToast(`Hora real de entrada actualizada a ${clean}`);
@@ -1294,8 +1332,8 @@
         ` : ""}
 
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:2px;">
-          <button type="button" class="btn btn-sm" data-open-pip-clock>
-            Reloj Flotante iPhone
+          <button type="button" class="btn btn-sm btn-accent" data-open-pip-clock>
+            ⧉ Mini Ventana iOS
           </button>
           <button type="button" class="btn btn-sm" data-toggle-manual-out>
             ${showManualCheckoutPanel ? "Ocultar salida manual" : "Elegir hora de salida"}
@@ -1442,7 +1480,7 @@
     }
     const j = JOBS[state.livePunch.job] || JOBS.kjus;
     document.title = `${sw.slice(0, 5)} · ${j.short} (${formatUsdExact(snap.livePay)})`;
-    drawPipClockFrame();
+    if (pipActive || showPipDock || document.pictureInPictureElement) syncPipMp4Video(true);
     if (showPipDock) syncFloatingClockDock();
     updateClockBanner();
   }
@@ -2941,7 +2979,7 @@
   function buildShareSyncUrl() {
     const payload = {
       activePhase: state.activePhase, rates: state.rates, schedules: state.schedules,
-      dateOverrides: state.dateOverrides,
+      dateOverrides: state.dateOverrides, livePunch: state.livePunch,
       tasks: state.tasks, timeLogs: (state.timeLogs || []).map((l) => ({ ...l, photoIds: [] })),
       customProducts: state.customProducts, sizeStatusMap: state.sizeStatusMap, vailQueue: state.vailQueue
     };
@@ -3100,20 +3138,24 @@
         finishLiveCheckOut(outInp?.value || "", brkInp?.value ?? "");
         return;
       }
-      if (e.target.closest("[data-open-pip-clock]") || e.target.closest("#btn-open-pip-clock")) { launchFloatingPipClock(); return; }
+      if (e.target.closest("[data-open-pip-clock]") || e.target.closest("#btn-open-pip-clock") || e.target.closest("#btn-trigger-autopip")) {
+        document.getElementById("autopip-safari-banner")?.classList.add("hidden");
+        launchFloatingPipClock();
+        return;
+      }
       if (e.target.closest("#btn-fcd-pop-pip")) {
-        const video = ensurePipStreamWarm();
+        const video = syncPipMp4Video(true);
         const ok = tryRequestNativePipSync(video);
-        if (!ok) showToast("Tocá el botón ⧉ PiP esquina inferior derecha del video del reloj");
+        if (!ok && window.navigator && window.navigator.standalone) {
+          location.href = buildSafariAutopipUrl();
+        } else if (!ok) {
+          showToast("Esperá 1 seg que cargue el video del reloj y tocá ⧉ de nuevo");
+        }
         return;
       }
       if (e.target.closest("#btn-fcd-close")) {
         showPipDock = false;
         syncFloatingClockDock();
-        return;
-      }
-      if (e.target.closest("#btn-fcd-wakelock")) {
-        toggleScreenWakeLock();
         return;
       }
       if (e.target.closest("[data-sync-ics-now]")) {
@@ -3709,11 +3751,18 @@
 
   const pipVidEl = document.getElementById("pip-video");
   if (pipVidEl) {
-    pipVidEl.addEventListener("enterpictureinpicture", () => { pipActive = true; });
-    pipVidEl.addEventListener("leavepictureinpicture", () => { pipActive = false; });
+    pipVidEl.addEventListener("enterpictureinpicture", () => { pipActive = true; syncFloatingClockDock(); });
+    pipVidEl.addEventListener("leavepictureinpicture", () => { pipActive = false; syncFloatingClockDock(); });
     pipVidEl.addEventListener("webkitpresentationmodechanged", () => {
       pipActive = pipVidEl.webkitPresentationMode === "picture-in-picture";
+      syncFloatingClockDock();
     });
+  }
+
+  initMiniWindowDrag();
+  if (location.search.includes("autopip=1") && state.livePunch && state.livePunch.active) {
+    showPipDock = true;
+    document.getElementById("autopip-safari-banner")?.classList.remove("hidden");
   }
 
   bindEvents();
